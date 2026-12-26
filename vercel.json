@@ -5,7 +5,7 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "https://onrender.com"
+      "destination": "https://toppercompass-lms.onrender.com/api/$1"
     },
     {
       "source": "/(.*)",
