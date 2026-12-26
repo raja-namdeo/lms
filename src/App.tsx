@@ -363,14 +363,14 @@ export function App() {
             <PanelLeft className="w-4 h-4" />
           </button>
 
-          {/* Toppercompass Brand Emblem (clean — no redundant exam subtitle) */}
+          {/* Toppercompass Brand Emblem (compact on narrow phones) */}
           <button
             type="button"
             onClick={() => setRoute('home')}
             className="flex items-center gap-2 text-left shrink-0 group"
           >
             <BrandEmblem size={30} />
-            <span className="font-serif font-extrabold text-[15px] tracking-tight text-[#0b2545] dark:text-white group-hover:text-[#c96a08] transition">
+            <span className="hidden sm:inline font-serif font-extrabold text-[15px] tracking-tight text-[#0b2545] dark:text-white group-hover:text-[#c96a08] transition">
               Toppercompass
             </span>
           </button>
@@ -379,7 +379,8 @@ export function App() {
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            className="ml-2 flex-1 max-w-[260px] min-h-[36px] px-3 rounded-lg border tc-border tc-surface-alt tc-muted text-xs inline-flex items-center gap-2 hover:border-[#0b2545] transition"
+            aria-label="Search syllabus"
+            className="ml-auto sm:ml-2 w-9 sm:w-auto sm:flex-1 sm:max-w-[260px] min-h-[36px] px-0 sm:px-3 rounded-lg border tc-border tc-surface-alt tc-muted text-xs inline-flex items-center justify-center sm:justify-start gap-2 hover:border-[#0b2545] transition shrink-0"
           >
             <Search className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate hidden sm:inline">Search syllabus &amp; notes…</span>
@@ -387,7 +388,7 @@ export function App() {
           </button>
 
           {/* Right Controls: Session Time, Focus Mode, Profile Drawer Trigger */}
-          <div className="ml-auto flex items-center gap-2">
+          <div className="sm:ml-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
             <span className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full tc-surface-alt border tc-border text-[11px] font-mono tc-soft">
               <span className="w-2 h-2 rounded-full bg-emerald-500" />
               {mmss(sessionSec)}
@@ -472,8 +473,8 @@ export function App() {
           />
         )}
 
-        <main className="flex-1 min-w-0 px-3.5 sm:px-6 lg:px-10 py-6">
-          <div className={`mx-auto ${prefs.width === 'wide' ? 'max-w-[1160px]' : 'max-w-[920px]'}`}>
+        <main className="flex-1 min-w-0 px-3 sm:px-6 lg:px-8 py-5 sm:py-6">
+          <div className={`mx-auto ${route === 'booklet' ? 'max-w-[1180px]' : prefs.width === 'wide' ? 'max-w-[1160px]' : 'max-w-[920px]'}`}>
             {route === 'home' && (
               <HomeView
                 exam={activeExam}

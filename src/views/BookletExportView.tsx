@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BookOpen, CheckSquare, FileDown, Printer, Sparkles, Square } from 'lucide-react';
+import {
+  BookOpen, CheckSquare, Columns2, Eye, FileDown, Printer, Sparkles, Square, Type, ZoomIn, ZoomOut
+} from 'lucide-react';
 import type { Chapter, ChapterMeta, Exam } from '../types';
 import { api } from '../services/api';
 import { BrandEmblem } from '../components/BrandEmblem';
@@ -16,10 +18,19 @@ export function BookletExportView({ exam, chapters, preselectedChapterId }: Prop
   const subjects = useMemo(() => [...new Set(chapters.map(c => c.subject))], [chapters]);
   const [mode, setMode] = useState<'single' | 'multi' | 'subject'>(preselectedChapterId ? 'single' : 'subject');
   const [subject, setSubject] = useState(subjects[0] || '');
-  const [selectedIds, setSelectedIds] = useState<string[]>(preselectedChapterId ? [preselectedChapterId] : []);
+  const [selectedIds, setSelectedIds] = useState<string[]>(
+    preselectedChapterId ? [preselectedChapterId] : chapters[0] ? [chapters[0].id] : []
+  );
   const [bookletTitle, setBookletTitle] = useState('');
   const [loaded, setLoaded] = useState<Chapter[]>([]);
   const [loading, setLoading] = useState(false);
+
+  // Live PDF Previewer Controls (match printed PDF 1:1)
+  const [cols, setCols] = useState<1 | 2>(2);
+  const [fontStyle, setFontStyle] = useState<'hand' | 'serif'>('hand');
+  const [density, setDensity] = useState<'dense' | 'comfortable'>('dense');
+  const [paperTone, setPaperTone] = useState<'cream' | 'white'>('cream');
+  const [zoom, setZoom] = useState<number>(0.9);
 
   useEffect(() => {
     if (preselectedChapterId) {
@@ -31,6 +42,12 @@ export function BookletExportView({ exam, chapters, preselectedChapterId }: Prop
   useEffect(() => {
     if (!subjects.includes(subject)) setSubject(subjects[0] || '');
   }, [subjects, subject]);
+
+  useEffect(() => {
+    if (mode === 'single' && !selectedIds.length && chapters[0]) {
+      setSelectedIds([chapters[0].id]);
+    }
+  }, [mode, selectedIds.length, chapters]);
 
   const effectiveTitle = bookletTitle.trim() || (
     mode === 'single'
@@ -56,8 +73,9 @@ export function BookletExportView({ exam, chapters, preselectedChapterId }: Prop
 
   useEffect(() => {
     if (mode === 'subject' && subject) loadPreview();
-    if (mode === 'single' && selectedIds.length) loadPreview();
-  }, [mode, subject]);
+    if (mode === 'single' && selectedIds[0]) loadPreview();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, subject, selectedIds[0]]);
 
   const toggleId = (id: string) =>
     setSelectedIds(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
@@ -81,42 +99,49 @@ export function BookletExportView({ exam, chapters, preselectedChapterId }: Prop
     downloadTextFile(`${safeName}.md`, md);
   };
 
+  const paperHex = paperTone === 'cream' ? '#fdfbf6' : '#ffffff';
+  const totalPagesEstimate = loaded.length + 2; // Cover + Chapters + End Cover (no TOC page)
+  const compiledDate = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+
   return (
-    <div className="space-y-6 pb-16">
-      {/* Control Panel (hidden during print!) */}
-      <section className="tc-no-print tc-surface rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+    <div
+      className="space-y-5 pb-16"
+      style={{ '--tc-pdf-paper': paperHex } as React.CSSProperties}
+    >
+      {/* Control Panel (hidden during print) */}
+      <section className="tc-no-print tc-surface rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="font-serif text-2xl font-bold tc-ink flex items-center gap-2">
-              <BookOpen className="w-6 h-6 text-[#c96a08]" />
-              Booklet PDF &amp; Markdown Export Engine
+          <div className="min-w-0 flex-1">
+            <h1 className="font-serif text-xl sm:text-2xl font-bold tc-ink flex items-center gap-2">
+              <BookOpen className="w-5 h-5 sm:w-6 sm:h-6 text-[#c96a08] shrink-0" />
+              <span>Booklet PDF Previewer &amp; Export</span>
             </h1>
-            <p className="text-sm tc-muted mt-1">
-              Generates a typeset A4 publication with a custom <strong>Toppercompass</strong> cover page, auto-numbered Table of Contents, running headers, page counters, and crisp vector SVG diagrams — zero heavy server dependencies.
+            <p className="text-xs sm:text-sm tc-muted mt-1 leading-relaxed">
+              Live 1:1 A4 book preview — <strong>Front Cover</strong> → <strong>Dense Chapter Pages</strong> (no Page 2 / TOC, chapter details in footer) → <strong>Full-Blue End Cover</strong> with Toppercompass logo.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={handlePrintPdf}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0b2545] text-white text-xs font-bold hover:bg-[#133256] shadow-sm"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0b2545] text-white text-xs font-bold hover:bg-[#133256] shadow-sm transition"
             >
-              <Printer className="w-4 h-4" /> Print / Save Booklet PDF
+              <Printer className="w-4 h-4" /> Print / Save PDF
             </button>
             <button
               type="button"
               onClick={handleExportMd}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border tc-border tc-surface text-xs font-bold tc-ink hover:border-[#0b2545]"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border tc-border tc-surface text-xs font-bold tc-ink hover:border-[#0b2545] transition"
             >
-              <FileDown className="w-4 h-4 text-[#c96a08]" /> Export Markdown (.md)
+              <FileDown className="w-4 h-4 text-[#c96a08]" /> Export .md
             </button>
           </div>
         </div>
 
         {/* Mode Tabs */}
-        <div className="grid sm:grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {([
-            ['single', 'Single Chapter', 'Clean standalone revision handout'],
+            ['single', 'Single Chapter', 'Standalone revision sheet'],
             ['subject', 'Full Subject Booklet', 'All chapters in syllabus order'],
             ['multi', 'Custom Multi-Select', 'Hand-pick specific chapters']
           ] as const).map(([k, title, sub]) => (
@@ -134,9 +159,10 @@ export function BookletExportView({ exam, chapters, preselectedChapterId }: Prop
           ))}
         </div>
 
-        <div className="grid md:grid-cols-2 gap-3">
+        {/* Title & Source Selector */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <label className="block">
-            <span className="text-[11px] font-bold uppercase tracking-wider tc-muted">Custom Booklet Title (Cover Page)</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider tc-muted">Booklet Title (Front Cover)</span>
             <input
               value={bookletTitle}
               onChange={e => setBookletTitle(e.target.value)}
@@ -170,7 +196,6 @@ export function BookletExportView({ exam, chapters, preselectedChapterId }: Prop
                 onChange={e => {
                   const id = e.target.value;
                   setSelectedIds(id ? [id] : []);
-                  if (id) api.fetchBookletChapters({ chapterIds: [id] }).then(r => setLoaded(r.chapters));
                 }}
                 className="mt-1 w-full px-3 py-2 text-sm rounded-lg border tc-border tc-surface tc-ink"
               >
@@ -184,17 +209,17 @@ export function BookletExportView({ exam, chapters, preselectedChapterId }: Prop
 
         {mode === 'multi' && (
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold tc-muted">Select chapters ({selectedIds.length} selected)</span>
               <button
                 type="button"
                 onClick={loadPreview}
                 className="px-3 py-1 rounded-lg bg-[#c96a08] text-white text-xs font-bold"
               >
-                Build Preview ({selectedIds.length})
+                Update Preview ({selectedIds.length})
               </button>
             </div>
-            <div className="max-h-56 overflow-y-auto tc-scroll border tc-border rounded-xl p-2 grid sm:grid-cols-2 gap-1 tc-surface-alt">
+            <div className="max-h-52 overflow-y-auto tc-scroll border tc-border rounded-xl p-2 grid grid-cols-1 sm:grid-cols-2 gap-1 tc-surface-alt">
               {chapters.map(c => {
                 const on = selectedIds.includes(c.id);
                 return (
@@ -215,122 +240,228 @@ export function BookletExportView({ exam, chapters, preselectedChapterId }: Prop
           </div>
         )}
 
-        <div className="text-xs tc-muted flex items-center gap-2 pt-2 border-t tc-border">
-          <Sparkles className="w-3.5 h-3.5 text-[#c96a08]" />
-          <span>Tip: In the browser print dialog, select <strong>Save as PDF</strong>, Paper Size <strong>A4</strong>, and enable <strong>Background graphics</strong> for the full navy cover page &amp; callouts.</span>
+        {/* Interactive Style & Zoom Toolbar for the Live A4 Preview */}
+        <div className="pt-3 border-t tc-border flex flex-wrap items-center justify-between gap-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider tc-muted mr-1">
+              <Eye className="w-3.5 h-3.5 text-[#c96a08]" /> Preview:
+            </span>
+            <button
+              type="button"
+              onClick={() => setCols(c => (c === 2 ? 1 : 2))}
+              className={`px-2.5 py-1.5 rounded-lg border font-semibold inline-flex items-center gap-1 transition ${
+                cols === 2 ? 'bg-[#0b2545] text-white border-[#0b2545]' : 'tc-surface-alt tc-border tc-ink'
+              }`}
+            >
+              <Columns2 className="w-3.5 h-3.5" /> {cols === 2 ? '2 Columns' : '1 Column'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setFontStyle(f => (f === 'hand' ? 'serif' : 'hand'))}
+              className={`px-2.5 py-1.5 rounded-lg border font-semibold inline-flex items-center gap-1 transition ${
+                fontStyle === 'hand' ? 'bg-[#0b2545] text-white border-[#0b2545]' : 'tc-surface-alt tc-border tc-ink'
+              }`}
+            >
+              <Type className="w-3.5 h-3.5" /> {fontStyle === 'hand' ? 'Handwriting' : 'Book Serif'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setDensity(d => (d === 'dense' ? 'comfortable' : 'dense'))}
+              className={`px-2.5 py-1.5 rounded-lg border font-semibold transition ${
+                density === 'dense' ? 'bg-[#c96a08] text-white border-[#c96a08]' : 'tc-surface-alt tc-border tc-ink'
+              }`}
+            >
+              {density === 'dense' ? 'Dense Read' : 'Relaxed'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setPaperTone(p => (p === 'cream' ? 'white' : 'cream'))}
+              className="px-2.5 py-1.5 rounded-lg border tc-border tc-surface-alt tc-ink font-semibold inline-flex items-center gap-1.5"
+            >
+              <span
+                className="w-3 h-3 rounded-full border border-slate-400"
+                style={{ backgroundColor: paperHex }}
+              />
+              {paperTone === 'cream' ? 'Warm Cream' : 'White'}
+            </button>
+          </div>
+
+          <div className="hidden md:flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setZoom(z => Math.max(0.6, +(z - 0.1).toFixed(1)))}
+              className="p-1.5 rounded-lg border tc-border tc-surface-alt hover:border-[#0b2545]"
+              aria-label="Zoom out preview"
+            >
+              <ZoomOut className="w-3.5 h-3.5" />
+            </button>
+            <span className="w-11 text-center font-mono text-[11px] font-bold tc-ink">{Math.round(zoom * 100)}%</span>
+            <button
+              type="button"
+              onClick={() => setZoom(z => Math.min(1.2, +(z + 0.1).toFixed(1)))}
+              className="p-1.5 rounded-lg border tc-border tc-surface-alt hover:border-[#0b2545]"
+              aria-label="Zoom in preview"
+            >
+              <ZoomIn className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+
+        <div className="text-[11px] tc-muted flex items-start gap-2 pt-2 border-t tc-border">
+          <Sparkles className="w-3.5 h-3.5 text-[#c96a08] shrink-0 mt-0.5" />
+          <span>
+            Print dialog tip: choose <strong>Save as PDF</strong>, Paper <strong>A4</strong>, Margins <strong>None</strong> (or Default), and turn ON <strong>Background graphics</strong> so the full-blue covers and warm cream page background print edge-to-edge.
+          </span>
         </div>
       </section>
 
-      {/* Live Booklet Preview & Actual Print Output */}
+      {/* REAL ON-SITE A4 PDF PREVIEWER DESK (1:1 with downloaded PDF) */}
       {loading ? (
-        <div className="py-12 text-center text-sm tc-muted">Compiling typeset booklet from SQLite…</div>
+        <div className="py-16 text-center text-sm tc-muted">Compiling A4 book preview from SQLite…</div>
       ) : loaded.length === 0 ? (
         <div className="tc-no-print tc-surface rounded-2xl p-8 text-center text-sm tc-muted">
-          Pick chapters above and click <strong>Build Preview</strong>.
+          Select chapters above and click <strong>Update Preview</strong>.
         </div>
       ) : (
-        <div className="space-y-6">
-          {/* 1. COVER PAGE */}
-          <div className="tc-booklet-cover rounded-2xl overflow-hidden shadow-xl bg-gradient-to-br from-[#0b2545] via-[#10325c] to-[#071930] text-white p-12 sm:p-16 flex flex-col justify-between min-h-[500px] border border-[#1a3f6b]">
-            <div className="space-y-8">
-              <div className="flex items-center justify-between border-b border-white/20 pb-5">
-                <div className="flex items-center gap-3.5">
-                  <BrandEmblem size={44} />
-                  <div className="leading-tight">
-                    <div className="text-lg font-extrabold tracking-[0.14em] uppercase">Toppercompass</div>
-                    <div className="text-[10px] uppercase tracking-[0.2em] text-amber-300 font-semibold">
-                      Official Study Edition
+        <div className="tc-pdf-desk">
+          <div
+            className="tc-pdf-zoom-layer"
+            style={{ zoom } as React.CSSProperties}
+          >
+            <div className="tc-pdf-stage">
+              {/* SHEET 1: FULL-BLUE FRONT COVER (With Toppercompass Logo) */}
+              <div className="tc-pdf-sheet-wrap">
+                <div className="tc-pdf-page-label">Page 1 of {totalPagesEstimate}+ · Front Cover (Full A4)</div>
+                <div className="tc-booklet-cover bg-gradient-to-br from-[#0b2545] via-[#10325c] to-[#071930] text-white p-10 sm:p-16 flex flex-col justify-between">
+                  <div className="space-y-8">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/20 pb-5">
+                      <div className="flex items-center gap-3.5">
+                        <BrandEmblem size={46} />
+                        <div className="leading-tight">
+                          <div className="text-lg font-extrabold tracking-[0.14em] uppercase">Toppercompass</div>
+                          <div className="text-[10px] uppercase tracking-[0.2em] text-amber-300 font-semibold">
+                            Official Study Edition
+                          </div>
+                        </div>
+                      </div>
+                      <span className="px-3 py-1 rounded-full bg-white/10 border border-white/25 text-[10px] font-bold uppercase tracking-widest">
+                        {exam.title}
+                      </span>
+                    </div>
+
+                    <div className="h-1 w-24 rounded-full bg-gradient-to-r from-[#d97706] via-white to-[#138808]" />
+
+                    <div className="space-y-4 max-w-2xl pt-8">
+                      <div className="text-xs uppercase tracking-[0.18em] text-amber-300 font-bold">
+                        Compact Two-Column Study Book
+                      </div>
+                      <h1 className="font-serif text-3xl sm:text-5xl font-bold leading-[1.14] tracking-tight break-words">
+                        {effectiveTitle}
+                      </h1>
+                      <p className="text-sm sm:text-base text-white/80 leading-relaxed max-w-xl">
+                        High-density handbook edition with Key Takeaways, Comparison Tables, Chronology Timelines, Maps &amp; Visual Diagrams, Prelims Pointers, and Mains Practice.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="pt-6 mt-12 border-t border-white/20 grid grid-cols-3 gap-4 text-xs text-white/80">
+                    <div>
+                      <div className="font-bold text-amber-300 uppercase tracking-wider text-[10px] mb-0.5">Compiled On</div>
+                      <div>{compiledDate}</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="font-bold text-amber-300 uppercase tracking-wider text-[10px] mb-0.5">Chapters</div>
+                      <div>{loaded.length} chapter{loaded.length === 1 ? '' : 's'}</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="font-bold text-amber-300 uppercase tracking-wider text-[10px] mb-0.5">Edition</div>
+                      <div>Toppercompass</div>
                     </div>
                   </div>
                 </div>
-                <span className="px-3 py-1 rounded-full bg-white/10 border border-white/25 text-[10px] font-bold uppercase tracking-widest">
-                  {exam.title}
-                </span>
               </div>
 
-              <div className="h-1 w-24 rounded-full bg-gradient-to-r from-[#d97706] via-white to-[#138808]" />
-
-              <div className="space-y-4 max-w-2xl">
-                <div className="text-xs uppercase tracking-[0.18em] text-amber-300 font-bold">
-                  Structured Textbook Booklet
-                </div>
-                <h1 className="font-serif text-3xl sm:text-5xl font-bold leading-[1.14] tracking-tight">
-                  {effectiveTitle}
-                </h1>
-                <p className="text-sm sm:text-base text-white/80 leading-relaxed max-w-xl">
-                  Compiled in official syllabus order with Key Takeaways, Comparison Tables, Chronology Timelines, Maps &amp; Visual Diagrams, Prelims Pointers, Mains Practice, and Standard References.
-                </p>
-              </div>
-            </div>
-
-            <div className="pt-6 mt-12 border-t border-white/20 grid grid-cols-3 gap-4 text-xs text-white/80">
-              <div>
-                <div className="font-bold text-amber-300 uppercase tracking-wider text-[10px] mb-0.5">Compiled On</div>
-                <div>{new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
-              </div>
-              <div className="text-center">
-                <div className="font-bold text-amber-300 uppercase tracking-wider text-[10px] mb-0.5">Chapters</div>
-                <div>{loaded.length} chapter{loaded.length === 1 ? '' : 's'}</div>
-              </div>
-              <div className="text-right">
-                <div className="font-bold text-amber-300 uppercase tracking-wider text-[10px] mb-0.5">Publisher</div>
-                <div>Toppercompass LMS</div>
-              </div>
-            </div>
-          </div>
-
-          {/* 2. RENDERED TYPESET BOOK CHAPTERS (No separate TOC page; handwriting font in preview & PDF) */}
-          {loaded.map((ch, idx) => (
-            <article
-              key={ch.id}
-              className="tc-booklet-chapter tc-surface rounded-2xl p-6 sm:p-10 shadow-sm w-full max-w-full overflow-hidden"
-              style={{ fontFamily: "'Patrick Hand', 'Literata', cursive" }}
-            >
-              {/* Decorative book chapter header */}
-              <div className="mb-6 pb-3 border-b-2 border-[#0b2545] relative">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#c96a08] break-words">
-                      Chapter {idx + 1} · {ch.paper_title} · {ch.subject}
+              {/* CONTENT SHEETS: NO PAGE 2 TOC — Straight into Dense Book Chapters */}
+              {loaded.map((ch, idx) => {
+                const footerText = `Ch. ${idx + 1}: ${ch.title} · ${ch.subject}`;
+                return (
+                  <div key={ch.id} className="tc-pdf-sheet-wrap">
+                    <div className="tc-pdf-page-label">
+                      Page {idx + 2} · Chapter {idx + 1} ({cols === 2 ? '2-Column Dense' : '1-Column'})
                     </div>
-                    <h2
-                      className="tc-booklet-chapter-title font-bold text-2xl sm:text-3xl tc-ink mt-1 break-words"
-                      data-running-title={`Ch. ${idx + 1}: ${ch.title} · ${ch.subject}`}
+                    <article
+                      className="tc-booklet-chapter"
+                      data-cols={cols}
+                      data-font={fontStyle}
+                      data-density={density}
                     >
-                      {ch.title}
-                    </h2>
-                  </div>
-                  {ch.era_tag && (
-                    <span className="px-2.5 py-1 rounded bg-[#0b2545] text-white text-[10px] font-bold uppercase break-words max-w-full">
-                      {ch.era_tag}
-                    </span>
-                  )}
-                </div>
-                <div className="h-0.5 w-16 bg-[#d97706] mt-2.5 rounded-full" />
-              </div>
-              {ch.subtitle && <p className="text-sm tc-muted italic mb-4 break-words">{ch.subtitle}</p>}
-              <div className="tc-booklet-chapter-body">
-                {ch.blocks.map(b => (
-                  <PedagogicalBlock key={b.id} block={b} highlight={false} />
-                ))}
-              </div>
-            </article>
-          ))}
+                      <div className="tc-booklet-chapter-frame">
+                        {/* Decorative Book Chapter Header */}
+                        <div className="mb-3 pb-2 border-b-2 border-[#0b2545]">
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div className="min-w-0 flex-1">
+                              <div className="text-[8.5pt] font-extrabold uppercase tracking-[0.16em] text-[#c96a08] break-words">
+                                Chapter {idx + 1} · {ch.paper_title} · {ch.subject}
+                              </div>
+                              <h2
+                                className="tc-booklet-chapter-title font-bold text-xl sm:text-2xl text-[#0b2545] leading-tight mt-0.5 break-words"
+                                data-running-title={footerText}
+                              >
+                                {ch.title}
+                              </h2>
+                            </div>
+                            {ch.era_tag && (
+                              <span className="px-2 py-0.5 rounded bg-[#0b2545] text-white text-[8pt] font-bold uppercase break-words max-w-full">
+                                {ch.era_tag}
+                              </span>
+                            )}
+                          </div>
+                          <div className="h-[2px] w-14 bg-[#d97706] mt-1.5 rounded-full" />
+                          {ch.subtitle && (
+                            <p className="text-[8.5pt] text-[#526075] italic mt-1.5 break-words leading-snug">
+                              {ch.subtitle}
+                            </p>
+                          )}
+                        </div>
 
-          {/* 3. FULL-BLUE END / BACK COVER PAGE WITH LOGO */}
-          <div className="tc-booklet-endcover rounded-2xl overflow-hidden shadow-xl bg-gradient-to-br from-[#071930] via-[#10325c] to-[#0b2545] text-white p-12 sm:p-16 flex flex-col items-center justify-center text-center min-h-[420px] border border-[#1a3f6b]">
-            <BrandEmblem size={64} />
-            <div className="h-1 w-24 rounded-full bg-gradient-to-r from-[#d97706] via-white to-[#138808] my-6" />
-            <div className="text-2xl sm:text-3xl font-extrabold tracking-[0.14em] uppercase">Toppercompass</div>
-            <div className="text-xs uppercase tracking-[0.22em] text-amber-300 font-semibold mt-2">
-              Zero Clutter · Pure Ranker Focus
-            </div>
-            <p className="text-sm text-white/75 max-w-md mt-5 leading-relaxed">
-              Structured {exam.title} Study Booklet · {loaded.length} chapter{loaded.length === 1 ? '' : 's'} compiled on{' '}
-              {new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}.
-            </p>
-            <div className="mt-8 pt-5 border-t border-white/20 text-[11px] text-white/60 tracking-wider uppercase">
-              Keep Revising · Stay Consistent · Crack the Exam
+                        {/* Dense Two-Column Chapter Body */}
+                        <div className="tc-booklet-chapter-body">
+                          {ch.blocks.map(b => (
+                            <PedagogicalBlock key={b.id} block={b} highlight={false} />
+                          ))}
+                        </div>
+
+                        {/* Visible In-Sheet Book Footer (No Toppercompass here!) */}
+                        <div className="tc-booklet-footer">
+                          <span className="truncate">{footerText}</span>
+                          <span className="font-bold text-[#0b2545] shrink-0">
+                            Page {idx + 2} of {totalPagesEstimate}
+                          </span>
+                        </div>
+                      </div>
+                    </article>
+                  </div>
+                );
+              })}
+
+              {/* LAST SHEET: FULL-BLUE END / BACK COVER (With Toppercompass Logo) */}
+              <div className="tc-pdf-sheet-wrap">
+                <div className="tc-pdf-page-label">Final Page · End Cover (Full A4)</div>
+                <div className="tc-booklet-endcover bg-gradient-to-br from-[#071930] via-[#10325c] to-[#0b2545] text-white p-10 sm:p-16 flex flex-col items-center justify-center text-center">
+                  <BrandEmblem size={72} />
+                  <div className="h-1 w-24 rounded-full bg-gradient-to-r from-[#d97706] via-white to-[#138808] my-6" />
+                  <div className="text-2xl sm:text-4xl font-extrabold tracking-[0.16em] uppercase">Toppercompass</div>
+                  <div className="text-xs uppercase tracking-[0.22em] text-amber-300 font-semibold mt-2">
+                    Zero Clutter · Pure Ranker Focus
+                  </div>
+                  <p className="text-sm text-white/80 max-w-md mt-6 leading-relaxed">
+                    Structured {exam.title} Handbook · {loaded.length} chapter{loaded.length === 1 ? '' : 's'} compiled on {compiledDate}.
+                  </p>
+                  <div className="mt-10 pt-5 border-t border-white/20 text-[11px] text-white/65 tracking-[0.18em] uppercase">
+                    Keep Revising · Stay Consistent · Crack the Exam
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>

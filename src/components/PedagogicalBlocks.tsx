@@ -136,7 +136,7 @@ export function InteractiveIndiaMap({ block }: { block: ContentBlock }) {
   const visible = ANCIENT_SITES.filter(s => eraFilter === 'All' || s.era === eraFilter);
 
   return (
-    <div className="tc-ped-card tc-avoid-break my-6 rounded-xl border tc-border tc-surface overflow-hidden shadow-sm">
+    <div className="tc-ped-card tc-ped-span tc-avoid-break my-6 rounded-xl border tc-border tc-surface overflow-hidden shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b tc-border tc-surface-alt">
         <div className="flex items-center gap-2">
           <MapPin className="w-4 h-4 text-[#c96a08]" />
@@ -356,7 +356,7 @@ export function PedagogicalBlock({ block, highlight }: { block: ContentBlock; hi
     case 'comparison': {
       const data = parseJsonSafe<{ headers: string[]; rows: string[][] }>(block.body, { headers: [], rows: [] });
       return (
-        <div className="tc-ped-card tc-avoid-break my-6">
+        <div className="tc-ped-card tc-ped-span tc-avoid-break my-6">
           {block.title && (
             <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#0b2545] dark:text-blue-300 mb-2">
               <TableIcon className="w-4 h-4 text-[#c96a08]" />
