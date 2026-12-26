@@ -80,6 +80,21 @@ export function SyllabusSidebar({
   const isSubjectOpen = (paperId: string, subject: string) =>
     !!query || filter !== 'all' || (expandedSubjects[`${paperId}:${subject}`] ?? (activeChapter?.subject === subject || subject === 'Indian Art and Culture'));
 
+  const allExpanded = papers.length > 0 && papers.every(p => expandedPapers[p.id] === true);
+  const toggleExpandAll = () => {
+    const next = !allExpanded;
+    const pMap: Record<string, boolean> = {};
+    const sMap: Record<string, boolean> = {};
+    for (const { paper, subjects } of tree) {
+      pMap[paper.id] = next;
+      for (const subject of subjects.keys()) {
+        sMap[`${paper.id}:${subject}`] = next;
+      }
+    }
+    setExpandedPapers(pMap);
+    setExpandedSubjects(sMap);
+  };
+
   return (
     <>
       {/* Mobile / iPad overlay backdrop */}
@@ -157,13 +172,23 @@ export function SyllabusSidebar({
                 {f}
               </button>
             ))}
-            <button
-              type="button"
-              onClick={onGoHome}
-              className="ml-auto text-[11px] font-semibold text-[#c96a08] hover:underline"
-            >
-              Overview
-            </button>
+            <div className="ml-auto flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={toggleExpandAll}
+                className="text-[11px] font-semibold tc-muted hover:tc-ink transition"
+                title={allExpanded ? 'Collapse all sections' : 'Expand all sections'}
+              >
+                {allExpanded ? 'Collapse' : 'Expand all'}
+              </button>
+              <button
+                type="button"
+                onClick={onGoHome}
+                className="text-[11px] font-semibold text-[#c96a08] hover:underline"
+              >
+                Overview
+              </button>
+            </div>
           </div>
         </div>
 

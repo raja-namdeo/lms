@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, CheckCircle2, ClipboardList, Flag, Play, RotateCcw } from 'lucide-react';
+import { marked as md } from 'marked';
+import { ArrowLeft, CheckCircle2, ClipboardList, Flag, Play, RotateCcw, Sparkles } from 'lucide-react';
 import type { MainsPYQ, ModelAnswer, PrelimsPYQ, Profile } from '../types';
 import { api } from '../services/api';
 
@@ -220,6 +221,27 @@ function TestRunner({
   const [elim, setElim] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
   const [showAns, setShowAns] = useState(false);
+  const [aiEval, setAiEval] = useState<Record<number, { text: string; provider: string }>>({});
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiErr, setAiErr] = useState('');
+
+  const handleEvaluateMains = async () => {
+    const outline = String(resp[idx] || '').trim();
+    if (!outline) {
+      setAiErr('Write a brief answer outline or points first.');
+      return;
+    }
+    setAiBusy(true);
+    setAiErr('');
+    try {
+      const res = await api.aiEvaluateMains(q.question, outline, 'UPSC CSE');
+      setAiEval(prev => ({ ...prev, [idx]: { text: res.evaluation, provider: res.provider || 'AI Evaluator' } }));
+    } catch (e: any) {
+      setAiErr(e.message || 'Evaluation failed.');
+    } finally {
+      setAiBusy(false);
+    }
+  };
   const [sec, setSec] = useState(0);
 
   useEffect(() => {
@@ -358,16 +380,44 @@ function TestRunner({
                 placeholder="Write a crisp Intro → Sub-headed Body → Visual Flow → Way Forward…"
                 className="w-full p-3 rounded-xl border tc-border tc-surface tc-ink text-sm"
               />
-              <div className="flex items-center justify-between text-xs tc-muted">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs tc-muted">
                 <span>{(resp[idx] || '').trim() ? (resp[idx] || '').trim().split(/\s+/).length : 0} words</span>
-                <button
-                  type="button"
-                  onClick={() => setShowAns(s => !s)}
-                  className="font-bold text-[#0b2545] dark:text-amber-400 hover:underline"
-                >
-                  {showAns ? 'Hide Model Answer' : modelSol ? 'Show Structured Model Answer' : 'Show Answer Blueprint'}
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={aiBusy}
+                    onClick={handleEvaluateMains}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#c96a08] hover:bg-[#9a4a0a] text-white text-xs font-bold disabled:opacity-50 transition"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    {aiBusy ? 'Evaluating…' : 'Evaluate with AI'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowAns(s => !s)}
+                    className="font-bold text-[#0b2545] dark:text-amber-400 hover:underline"
+                  >
+                    {showAns ? 'Hide Model Answer' : modelSol ? 'Show Model Answer' : 'Answer Blueprint'}
+                  </button>
+                </div>
               </div>
+              {aiErr && (
+                <div className="p-2.5 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-xs">
+                  {aiErr}
+                </div>
+              )}
+              {aiEval[idx] && (
+                <div className="p-4 rounded-xl border border-[#0b2545]/25 dark:border-blue-800 bg-[#eef2f7]/70 dark:bg-blue-950/25 space-y-2">
+                  <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#0b2545] dark:text-amber-300">
+                    <span className="inline-flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5 text-[#c96a08]" /> AI Mains Feedback</span>
+                    <span className="tc-muted normal-case font-medium">{aiEval[idx].provider}</span>
+                  </div>
+                  <div
+                    className="tc-prose text-xs sm:text-sm leading-relaxed overflow-x-auto"
+                    dangerouslySetInnerHTML={{ __html: md.parse(aiEval[idx].text) as string }}
+                  />
+                </div>
+              )}
               {showAns && (
                 <div className="p-4 rounded-xl border tc-border tc-surface-alt text-xs sm:text-sm space-y-2 leading-relaxed">
                   {modelSol ? (

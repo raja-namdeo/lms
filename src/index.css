@@ -710,21 +710,25 @@ body.tc-focus-mode .tc-chrome {
     overflow: visible !important;
   }
   .tc-booklet-chapter-frame {
-    border: 0.6pt solid rgba(11, 37, 69, 0.16) !important;
-    padding: 4mm 4.5mm !important;
+    border: none !important;
+    padding: 0 !important;
     display: block !important;
   }
   /* Hide in-sheet duplicate footer during print because @page @bottom-left/right handles real running page numbers */
   .tc-booklet-footer {
     display: none !important;
   }
-  /* Dense two-column flow on print */
+  /* Dense two-column flow on print — direct on block container so Chrome/Edge/Safari never collapse to 1 column */
   .tc-booklet-chapter[data-cols='2'] .tc-booklet-chapter-body {
+    display: block !important;
     column-count: 2 !important;
+    -webkit-column-count: 2 !important;
     column-gap: 5.5mm !important;
     column-rule: 0.5pt solid #cbd5e1 !important;
+    column-fill: auto !important;
   }
   .tc-booklet-chapter[data-cols='1'] .tc-booklet-chapter-body {
+    display: block !important;
     column-count: 1 !important;
   }
   .tc-booklet-chapter-body figure,
@@ -798,7 +802,9 @@ body.tc-focus-mode .tc-chrome {
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }
-  details.fold > div, details.fold > ul {
+  details > *:not(summary),
+  details.fold > div,
+  details.fold > ul {
     display: block !important;
   }
   a { color: #0b2545 !important; text-decoration: none !important; }

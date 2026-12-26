@@ -100,7 +100,8 @@ export function BookletExportView({ exam, chapters, preselectedChapterId }: Prop
   };
 
   const paperHex = paperTone === 'cream' ? '#fdfbf6' : '#ffffff';
-  const totalPagesEstimate = loaded.length + 2; // Cover + Chapters + End Cover (no TOC page)
+  const showToc = loaded.length >= 3; // Include dense Contents page only for bigger booklets (3+ chapters)
+  const totalPagesEstimate = loaded.length + 2 + (showToc ? 1 : 0);
   const compiledDate = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
 
   return (
@@ -381,13 +382,67 @@ export function BookletExportView({ exam, chapters, preselectedChapterId }: Prop
                 </div>
               </div>
 
-              {/* CONTENT SHEETS: NO PAGE 2 TOC — Straight into Dense Book Chapters */}
+              {/* SMART CONTENTS PAGE: Shown automatically ONLY for bigger booklets (3+ chapters) */}
+              {showToc && (
+                <div className="tc-pdf-sheet-wrap">
+                  <div className="tc-pdf-page-label">Page 2 of {totalPagesEstimate}+ · Contents ({loaded.length} Chapters)</div>
+                  <article
+                    className="tc-booklet-chapter"
+                    data-cols={cols}
+                    data-font={fontStyle}
+                    data-density={density}
+                  >
+                    <div className="tc-booklet-chapter-frame">
+                      <div className="mb-3 pb-2 border-b-2 border-[#0b2545]">
+                        <div className="text-[8.5pt] font-extrabold uppercase tracking-[0.18em] text-[#c96a08]">
+                          Table of Contents
+                        </div>
+                        <h2
+                          className="tc-booklet-chapter-title font-bold text-xl sm:text-2xl text-[#0b2545] leading-tight mt-0.5"
+                          data-running-title={`Contents · ${effectiveTitle}`}
+                        >
+                          {effectiveTitle}
+                        </h2>
+                        <div className="h-[2px] w-14 bg-[#d97706] mt-1.5 rounded-full" />
+                      </div>
+                      <div className="tc-booklet-chapter-body">
+                        {loaded.map((ch, idx) => (
+                          <div
+                            key={ch.id}
+                            className="break-inside-avoid flex items-start justify-between gap-2 py-1 border-b border-dashed border-slate-300 text-[8.5pt] leading-snug"
+                          >
+                            <div className="min-w-0">
+                              <span className="font-mono font-bold text-[#c96a08] mr-1.5">
+                                {String(idx + 1).padStart(2, '0')}
+                              </span>
+                              <span className="font-bold text-[#0b2545] break-words">{ch.title}</span>
+                              {ch.unit && (
+                                <span className="block text-[7pt] text-[#526075] pl-5 break-words">{ch.unit}</span>
+                              )}
+                            </div>
+                            <span className="text-[7pt] font-semibold text-[#526075] shrink-0">
+                              p.{idx + 3}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="tc-booklet-footer">
+                        <span className="truncate">Contents · {loaded.length} Chapters</span>
+                        <span className="font-bold text-[#0b2545] shrink-0">Page 2 of {totalPagesEstimate}</span>
+                      </div>
+                    </div>
+                  </article>
+                </div>
+              )}
+
+              {/* CONTENT SHEETS: Dense Two-Column Book Chapters */}
               {loaded.map((ch, idx) => {
+                const pageNo = idx + 2 + (showToc ? 1 : 0);
                 const footerText = `Ch. ${idx + 1}: ${ch.title} · ${ch.subject}`;
                 return (
                   <div key={ch.id} className="tc-pdf-sheet-wrap">
                     <div className="tc-pdf-page-label">
-                      Page {idx + 2} · Chapter {idx + 1} ({cols === 2 ? '2-Column Dense' : '1-Column'})
+                      Page {pageNo} · Chapter {idx + 1} ({cols === 2 ? '2-Column Dense' : '1-Column'})
                     </div>
                     <article
                       className="tc-booklet-chapter"
@@ -435,7 +490,7 @@ export function BookletExportView({ exam, chapters, preselectedChapterId }: Prop
                         <div className="tc-booklet-footer">
                           <span className="truncate">{footerText}</span>
                           <span className="font-bold text-[#0b2545] shrink-0">
-                            Page {idx + 2} of {totalPagesEstimate}
+                            Page {pageNo} of {totalPagesEstimate}
                           </span>
                         </div>
                       </div>

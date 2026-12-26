@@ -11,6 +11,7 @@ import { SyllabusSidebar } from './components/SyllabusSidebar';
 import { ProfileDrawer } from './components/ProfileDrawer';
 import { AIChatDrawer } from './components/AIChatDrawer';
 import { LandingPage } from './components/LandingPage';
+import { NotFoundView } from './components/NotFoundView';
 import { HomeView } from './views/HomeView';
 import { ChapterReaderView } from './views/ChapterReaderView';
 import { BookletExportView } from './views/BookletExportView';
@@ -20,12 +21,28 @@ import {
   BooksView, MapsAtlasView, PlanView, SettingsView, SyllabusView
 } from './views/ToolsViews';
 
+const VALID_ROUTES = new Set<string>([
+  'home', 'tests', 'analytics', 'bookmarks', 'syllabus', 'books', 'maps', 'booklet', 'plan', 'ai', 'admin', 'settings'
+]);
+
+function parseUrlRoute(): { route: ActiveRoute | 'notfound'; chapterId: string } {
+  if (typeof window === 'undefined') return { route: 'home', chapterId: '' };
+  const p = window.location.pathname.replace(/\/+$/, '') || '/';
+  if (p === '/') return { route: 'home', chapterId: '' };
+  const chMatch = p.match(/^\/chapter\/([^/]+)$/);
+  if (chMatch) return { route: 'chapter', chapterId: decodeURIComponent(chMatch[1]) };
+  const seg = p.slice(1);
+  if (VALID_ROUTES.has(seg)) return { route: seg as ActiveRoute, chapterId: '' };
+  return { route: 'notfound', chapterId: '' };
+}
+
 export function App() {
+  const initialUrl = parseUrlRoute();
   const [boot, setBoot] = useState<BootstrapPayload | null>(null);
   const [examData, setExamData] = useState<ExamPayload | null>(null);
   const [activeExamId, setActiveExamId] = useState('upsc-cse');
-  const [route, setRoute] = useState<ActiveRoute>('home');
-  const [activeChapterId, setActiveChapterId] = useState('');
+  const [route, setRoute] = useState<ActiveRoute | 'notfound'>(initialUrl.route);
+  const [activeChapterId, setActiveChapterId] = useState(initialUrl.chapterId);
   const [bookletPreselect, setBookletPreselect] = useState<string | undefined>(undefined);
   const [leftOpen, setLeftOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 1024 : true));
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -96,6 +113,47 @@ export function App() {
   useEffect(() => {
     document.body.classList.toggle('tc-focus-mode', focusMode);
   }, [focusMode]);
+
+  // Keep URL bar & document.title synced for proper History routing + SEO
+  useEffect(() => {
+    if (route === 'notfound') {
+      document.title = 'Page Not Found — Toppercompass';
+      return;
+    }
+    const targetPath =
+      route === 'home' ? '/'
+        : route === 'chapter' && activeChapterId ? `/chapter/${encodeURIComponent(activeChapterId)}`
+        : `/${route}`;
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
+    const chTitle = route === 'chapter' ? examData?.chapters.find(c => c.id === activeChapterId)?.title : '';
+    const ROUTE_TITLES: Record<string, string> = {
+      home: 'Toppercompass — Structured Exam Study LMS',
+      tests: 'Mock Tests & PYQ Hub — Toppercompass',
+      analytics: 'Study Analytics — Toppercompass',
+      bookmarks: 'Bookmarks — Toppercompass',
+      syllabus: 'Syllabus Tracker — Toppercompass',
+      books: 'Booklist — Toppercompass',
+      maps: 'Maps Atlas — Toppercompass',
+      booklet: 'Booklet PDF Export — Toppercompass',
+      plan: 'Study Plan — Toppercompass',
+      ai: 'AI Mentor Settings — Toppercompass',
+      admin: 'Admin Console — Toppercompass',
+      settings: 'Settings — Toppercompass'
+    };
+    document.title = chTitle ? `${chTitle} — Toppercompass` : (ROUTE_TITLES[route] || 'Toppercompass');
+  }, [route, activeChapterId, examData?.chapters]);
+
+  useEffect(() => {
+    const onPop = () => {
+      const parsed = parseUrlRoute();
+      setRoute(parsed.route);
+      if (parsed.chapterId) setActiveChapterId(parsed.chapterId);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   // Keyboard shortcuts: Ctrl/Cmd+K quick search, Esc closes overlays/focus
   useEffect(() => {
@@ -585,6 +643,14 @@ export function App() {
                 }}
               />
             )}
+
+            {route === 'notfound' && (
+              <NotFoundView
+                path={window.location.pathname}
+                onGoHome={() => setRoute('home')}
+                onOpenSearch={() => setSearchOpen(true)}
+              />
+            )}
           </div>
         </main>
       </div>
@@ -593,7 +659,7 @@ export function App() {
       <ProfileDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        route={route}
+        route={route === 'notfound' ? 'home' : route}
         onNavigate={r => {
           if (r === 'booklet') setBookletPreselect(undefined);
           setRoute(r);
