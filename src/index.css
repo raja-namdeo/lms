@@ -334,25 +334,26 @@ body.tc-focus-mode .tc-chrome {
    ============================================================ */
 @page {
   size: A4 portrait;
-  margin: 18mm 16mm 18mm 16mm;
+  margin: 10mm 10mm 12mm 10mm;
+  background: #fdfbf6;
   @top-left { content: none; }
   @top-right { content: none; }
   @bottom-left {
     content: string(tc-doc-title);
     font-family: 'Inter', sans-serif;
-    font-size: 7.5pt;
+    font-size: 7pt;
     color: #475569;
     border-top: 0.5pt solid #cbd5e1;
-    padding-top: 3pt;
+    padding-top: 2pt;
   }
   @bottom-right {
     content: 'Page ' counter(page) ' of ' counter(pages);
     font-family: 'Inter', sans-serif;
-    font-size: 7.5pt;
+    font-size: 7pt;
     font-weight: 600;
     color: #0b2545;
     border-top: 0.5pt solid #cbd5e1;
-    padding-top: 3pt;
+    padding-top: 2pt;
   }
 }
 
@@ -373,9 +374,9 @@ body.tc-focus-mode .tc-chrome {
     box-sizing: border-box !important;
   }
   html, body {
-    background: #ffffff !important;
+    background: #fdfbf6 !important;
     color: #111827 !important;
-    font-size: 9.5pt !important;
+    font-size: 8.5pt !important;
     width: 100% !important;
     max-width: 100% !important;
     margin: 0 !important;
@@ -457,9 +458,29 @@ body.tc-focus-mode .tc-chrome {
     border: none !important;
     border-radius: 0 !important;
     box-shadow: none !important;
+    background: #fdfbf6 !important;
     width: 100% !important;
-    max-width: 178mm !important;
+    max-width: 190mm !important;
     overflow-x: hidden !important;
+  }
+  /* Dense two-column book layout inside each chapter */
+  .tc-booklet-chapter-body {
+    column-count: 2 !important;
+    column-gap: 7mm !important;
+    column-rule: 0.5pt solid #cbd5e1 !important;
+  }
+  .tc-booklet-chapter-body figure,
+  .tc-booklet-chapter-body table,
+  .tc-booklet-chapter-body .table-responsive {
+    column-span: all !important;
+  }
+  .tc-booklet-chapter .tc-prose,
+  .tc-booklet-chapter .tc-prose p,
+  .tc-booklet-chapter .tc-prose li,
+  .tc-booklet-chapter .tc-prose blockquote {
+    font-size: 8.5pt !important;
+    line-height: 1.42 !important;
+    margin-bottom: 0.45rem !important;
   }
   .tc-booklet-endcover {
     width: 100% !important;

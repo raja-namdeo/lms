@@ -308,10 +308,12 @@ export function BookletExportView({ exam, chapters, preselectedChapterId }: Prop
                 </div>
                 <div className="h-0.5 w-16 bg-[#d97706] mt-2.5 rounded-full" />
               </div>
-              {ch.subtitle && <p className="text-sm tc-muted italic mb-6 break-words">{ch.subtitle}</p>}
-              {ch.blocks.map(b => (
-                <PedagogicalBlock key={b.id} block={b} highlight={false} />
-              ))}
+              {ch.subtitle && <p className="text-sm tc-muted italic mb-4 break-words">{ch.subtitle}</p>}
+              <div className="tc-booklet-chapter-body">
+                {ch.blocks.map(b => (
+                  <PedagogicalBlock key={b.id} block={b} highlight={false} />
+                ))}
+              </div>
             </article>
           ))}
 
