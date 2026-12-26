@@ -43,6 +43,8 @@
 - [x] Reading Threshold Engine in `ChapterReaderView` (scroll depth ≥ 70% + active reading time ≥ 30s unlocks PYQ Quiz badge & progress bar).
 - [x] Admin Console upgraded with **Analytics** & **Dev Goals** tabs.
 - [x] PDF Export hardened against right-edge overflow (`@media print` width/flex/table/overflow fixes) + **Kalam handwriting font** for PDF downloads.
+- [x] Book-style PDF redesign: removed Page 2 (TOC), proper `18mm 16mm` margins, chapter details in footer, Toppercompass branding only on full-blue Front Cover & End Cover pages.
+- [x] GitHub Actions CI workflow (`.github/workflows/ci.yml`) added for automatic build checks on every push/PR to `main`.
 - [x] Dark mode polish for table headers, figures, and native form inputs.
 
 ## 3. Open for Contributors (Good First PRs)

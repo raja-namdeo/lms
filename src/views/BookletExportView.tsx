@@ -279,70 +279,34 @@ export function BookletExportView({ exam, chapters, preselectedChapterId }: Prop
             </div>
           </div>
 
-          {/* 2. AUTO-GENERATED TABLE OF CONTENTS (TEXTBOOK INDEX) */}
-          <div className="tc-booklet-toc tc-surface rounded-2xl p-6 sm:p-10 shadow-sm w-full max-w-full overflow-hidden">
-            <div className="flex items-center justify-between gap-3 border-b-2 border-[#0b2545] pb-4 mb-6">
-              <div className="min-w-0">
-                <div className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#c96a08]">Contents</div>
-                <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#0b2545] dark:text-white mt-0.5">
-                  Table of Contents
-                </h2>
-              </div>
-              <BrandEmblem size={32} />
-            </div>
-            <table className="w-full table-fixed text-sm border-collapse">
-              <thead>
-                <tr className="border-b border-[#0b2545]/25 text-[10px] uppercase tracking-wider text-[#64748b]">
-                  <th className="py-2 pr-2 text-left w-10">Ch.</th>
-                  <th className="py-2 text-left">Chapter Title &amp; Unit</th>
-                  <th className="py-2 pl-2 text-right w-28">Section</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y tc-border">
-                {loaded.map((ch, idx) => (
-                  <tr key={ch.id}>
-                    <td className="py-2.5 pr-2 font-mono text-xs font-bold text-[#c96a08] align-top">
-                      {String(idx + 1).padStart(2, '0')}
-                    </td>
-                    <td className="py-2.5 align-top break-words">
-                      <div className="font-serif font-semibold tc-ink leading-snug break-words">{ch.title}</div>
-                      <div className="text-[11px] tc-muted mt-0.5 break-words">
-                        {ch.subject}{ch.unit ? ` · ${ch.unit}` : ''}
-                      </div>
-                    </td>
-                    <td className="py-2.5 pl-2 text-right text-[11px] tc-muted font-semibold align-top break-words">
-                      {ch.era_tag || ch.paper_title}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {/* 3. RENDERED TYPESET CHAPTERS (Handwriting font in preview & PDF) */}
+          {/* 2. RENDERED TYPESET BOOK CHAPTERS (No separate TOC page; handwriting font in preview & PDF) */}
           {loaded.map((ch, idx) => (
             <article
               key={ch.id}
               className="tc-booklet-chapter tc-surface rounded-2xl p-6 sm:p-10 shadow-sm w-full max-w-full overflow-hidden"
               style={{ fontFamily: "'Kalam', 'Segoe Print', cursive" }}
             >
-              <div className="flex flex-wrap items-start justify-between gap-2 border-b-2 border-[#0b2545] pb-3 mb-6">
-                <div className="min-w-0 flex-1">
-                  <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#c96a08] break-words">
-                    Chapter {idx + 1} · {ch.paper_title} · {ch.subject}
+              {/* Decorative book chapter header */}
+              <div className="mb-6 pb-3 border-b-2 border-[#0b2545] relative">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#c96a08] break-words">
+                      Chapter {idx + 1} · {ch.paper_title} · {ch.subject}
+                    </div>
+                    <h2
+                      className="tc-booklet-chapter-title font-bold text-2xl sm:text-3xl tc-ink mt-1 break-words"
+                      data-running-title={`Ch. ${idx + 1}: ${ch.title} · ${ch.subject}`}
+                    >
+                      {ch.title}
+                    </h2>
                   </div>
-                  <h2
-                    className="tc-booklet-chapter-title font-bold text-2xl sm:text-3xl tc-ink mt-1 break-words"
-                    data-running-title={`${idx + 1}. ${ch.title}`}
-                  >
-                    {ch.title}
-                  </h2>
+                  {ch.era_tag && (
+                    <span className="px-2.5 py-1 rounded bg-[#0b2545] text-white text-[10px] font-bold uppercase break-words max-w-full">
+                      {ch.era_tag}
+                    </span>
+                  )}
                 </div>
-                {ch.era_tag && (
-                  <span className="px-2.5 py-1 rounded bg-[#0b2545] text-white text-[10px] font-bold uppercase break-words max-w-full">
-                    {ch.era_tag}
-                  </span>
-                )}
+                <div className="h-0.5 w-16 bg-[#d97706] mt-2.5 rounded-full" />
               </div>
               {ch.subtitle && <p className="text-sm tc-muted italic mb-6 break-words">{ch.subtitle}</p>}
               {ch.blocks.map(b => (
@@ -350,6 +314,23 @@ export function BookletExportView({ exam, chapters, preselectedChapterId }: Prop
               ))}
             </article>
           ))}
+
+          {/* 3. FULL-BLUE END / BACK COVER PAGE WITH LOGO */}
+          <div className="tc-booklet-endcover rounded-2xl overflow-hidden shadow-xl bg-gradient-to-br from-[#071930] via-[#10325c] to-[#0b2545] text-white p-12 sm:p-16 flex flex-col items-center justify-center text-center min-h-[420px] border border-[#1a3f6b]">
+            <BrandEmblem size={64} />
+            <div className="h-1 w-24 rounded-full bg-gradient-to-r from-[#d97706] via-white to-[#138808] my-6" />
+            <div className="text-2xl sm:text-3xl font-extrabold tracking-[0.14em] uppercase">Toppercompass</div>
+            <div className="text-xs uppercase tracking-[0.22em] text-amber-300 font-semibold mt-2">
+              Zero Clutter · Pure Ranker Focus
+            </div>
+            <p className="text-sm text-white/75 max-w-md mt-5 leading-relaxed">
+              Structured {exam.title} Study Booklet · {loaded.length} chapter{loaded.length === 1 ? '' : 's'} compiled on{' '}
+              {new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}.
+            </p>
+            <div className="mt-8 pt-5 border-t border-white/20 text-[11px] text-white/60 tracking-wider uppercase">
+              Keep Revising · Stay Consistent · Crack the Exam
+            </div>
+          </div>
         </div>
       )}
     </div>

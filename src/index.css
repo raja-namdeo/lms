@@ -315,26 +315,16 @@ body.tc-focus-mode .tc-chrome {
    ============================================================ */
 @page {
   size: A4 portrait;
-  margin: 14mm 12mm 14mm 12mm;
-  @top-left {
-    content: 'TOPPERCOMPASS';
-    font-family: 'Inter', sans-serif;
-    font-size: 7.5pt;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    color: #0b2545;
-  }
-  @top-right {
+  margin: 18mm 16mm 18mm 16mm;
+  @top-left { content: none; }
+  @top-right { content: none; }
+  @bottom-left {
     content: string(tc-doc-title);
     font-family: 'Inter', sans-serif;
     font-size: 7.5pt;
-    color: #64748b;
-  }
-  @bottom-left {
-    content: 'Toppercompass · Structured Study Edition';
-    font-family: 'Inter', sans-serif;
-    font-size: 7.5pt;
-    color: #64748b;
+    color: #475569;
+    border-top: 0.5pt solid #cbd5e1;
+    padding-top: 3pt;
   }
   @bottom-right {
     content: 'Page ' counter(page) ' of ' counter(pages);
@@ -342,6 +332,8 @@ body.tc-focus-mode .tc-chrome {
     font-size: 7.5pt;
     font-weight: 600;
     color: #0b2545;
+    border-top: 0.5pt solid #cbd5e1;
+    padding-top: 3pt;
   }
 }
 
@@ -447,8 +439,27 @@ body.tc-focus-mode .tc-chrome {
     border-radius: 0 !important;
     box-shadow: none !important;
     width: 100% !important;
-    max-width: 186mm !important;
+    max-width: 178mm !important;
     overflow-x: hidden !important;
+  }
+  .tc-booklet-endcover {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 260mm !important;
+    height: 260mm !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 24mm 20mm !important;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: linear-gradient(160deg, #071930 0%, #10325c 55%, #0b2545 100%) !important;
+    color: #ffffff !important;
+    page-break-before: always !important;
+    break-before: page !important;
   }
   .tc-booklet-chapter:first-of-type {
     page-break-before: auto !important;
