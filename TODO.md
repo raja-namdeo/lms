@@ -2,21 +2,32 @@
 
 > Keep this file updated in every PR. Mark `[x]` once verified so the next contributor or AI assistant knows exactly what is done and what remains.
 
-## 1. Owner Setup (Only You — Raja)
-- [ ] **GitHub Repository:** Push this `lms/` folder to a clean repo (or wipe/branch `git@github.com:raja-namdeo/edtech-platform.git`).
-- [ ] **Branch Protection (PR Approval):** On GitHub → *Settings → Branches → Add branch protection rule* for `main`:
+## 1. Go-Live Checklist (Step-by-Step for Raja)
+- [ ] **Step 1 — Push Code to GitHub**
+  - From `lms/`, run: `git push -u origin main`
+  - Verify **CI Build Check** turns green under GitHub → *Actions* (powered by `.github/workflows/ci.yml`).
+- [ ] **Step 2 — Enable Branch Protection (PR Approval)**
+  - On GitHub → *Settings → Branches → Add branch protection rule* for `main`:
   - Check **Require a pull request before merging**
+  - Check **Require status checks to pass** (`build`)
   - Check **Require approvals (1)**
-  - Only you (`raja-namdeo`) can approve & merge PRs.
-- [ ] **Google OAuth 2.0:**
+- [ ] **Step 3 — Deploy Frontend on Vercel**
+  - Go to Vercel → *Add New Project* → import `https://github.com/raja-namdeo/lms.git`
+  - Verify Build Command: `npm run build`, Output Directory: `dist` (configured in `vercel.json`)
+  - Click **Deploy**.
+- [ ] **Step 4 — Deploy Backend (`server.js` + SQLite) on a Node 22 Host**
+  - Use Railway / Render / Fly.io (Vercel serverless does not persist SQLite)
+  - Start command: `HOST=0.0.0.0 node server.js`
+  - Mount a persistent volume at `/data` so `data/toppercompass.db` persists across deploys
+  - Set env vars: `SESSION_SECRET=<random-long-string>`, `OPENROUTER_API_KEY` (or `OPENAI_API_KEY` / `GEMINI_API_KEY`), `ENABLE_DEFAULT_LOGIN=true`
+- [ ] **Step 5 — Configure Custom Domain & Google OAuth 2.0 (Later)**
+  - Connect your domain in Vercel
   - Go to [Google Cloud Console](https://console.cloud.google.com/) → *APIs & Services → Credentials → Create OAuth Client ID (Web)*
   - Add Authorized redirect URI: `https://<your-domain>/api/auth/google/callback` (and `http://localhost:3000/api/auth/google/callback` for local)
-  - Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `ADMIN_EMAILS=cse.rajanamdeo@gmail.com` in `.env` / hosting env vars.
-- [ ] **Disable Default Login in Production:** Set `ENABLE_DEFAULT_LOGIN=false` once Google OAuth is live.
-- [ ] **Secret Hygiene:** Confirm `.env` and `data/toppercompass.db` are NEVER committed to GitHub.
-- [ ] **Hosting / Vercel Demo:**
-  - Frontend (`dist/`) deploys directly on Vercel via `vercel.json`.
-  - Backend (`server.js` with Node 22 built-in SQLite) deploys on a Node host (Railway / Render / Fly.io / VPS) with `HOST=0.0.0.0` and persistent volume for `data/`.
+  - Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `ADMIN_EMAILS=cse.rajanamdeo@gmail.com`
+  - Disable quick login: set `ENABLE_DEFAULT_LOGIN=false`
+- [ ] **Step 6 — Secret Hygiene**
+  - Confirm `.env` and `data/toppercompass.db` are NEVER committed to GitHub.
 
 ## 2. Already Completed (Verified)
 - [x] Vite + React (TypeScript) + Tailwind CSS + Node 22 SQLite architecture.
