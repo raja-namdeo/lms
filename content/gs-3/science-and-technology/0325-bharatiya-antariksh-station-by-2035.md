@@ -1,0 +1,38 @@
+---
+id: GS 3|Science and Technology|Bharatiya antariksh station by 2035
+paper: GS 3
+subject: Science and Technology
+unit: 
+title: Bharatiya antariksh station by 2035
+---
+<details class="fold"><summary>Micro notes</summary><ul><li><b>Overview:</b> India's planned indigenous space station, orbiting at about 400-450 km altitude, with five modules: Base, Core, Science, Lab and a common berthing module.</li><li><b>Phasing:</b> The first module (Base Module) is targeted for launch around 2028, with the full station operationalised by 2035, using ISRO's Next Generation Launch Vehicle for later modules.</li><li><b>Significance:</b> A stepping stone for advanced technology capability, sample return missions (like Chandrayaan-4) and further scientific exploration, as well as a platform for wider academia-…</li><li><b>Human-rating of the launch vehicle:</b> Converting a proven cargo rocket into a human-rated one requires major redundancy and extra safety margins, a demanding, multi-year certification process.</li><li><b>Re-entry, descent and landing:</b> Widely seen as the most dangerous phase, requiring precise thermal protection and a 10-parachute sequential deployment system, validated through repeated air- drop tests.</li><li><b>Radiation and microgravity effects:</b> Crew must be shielded against cosmic and solar radiation, and long duration exposure causes bone and muscle loss and fluid shifts, effects still being characterised through…</li><li><b>Life support systems:</b> ISRO's heritage is in rockets and satellites, not habitats, and other spacefaring nations were reportedly unwilling to share life support know-how, forcing indigenous research…</li></ul></details>
+
+- Overview: India's planned indigenous space station, orbiting at about 400-450 km altitude, with five modules: Base, Core, Science, Lab and a common berthing module.
+- Phasing: The first module (Base Module) is targeted for launch around 2028, with the full station operationalised by 2035, using ISRO's Next Generation Launch Vehicle for later modules.
+- Significance: A stepping stone for advanced technology capability, sample return missions (like Chandrayaan-4) and further scientific exploration, as well as a platform for wider academia- industry partnership.
+
+### Obstacles to manned spaceflight
+
+- Human-rating of the launch vehicle: Converting a proven cargo rocket into a human-rated one requires major redundancy and extra safety margins, a demanding, multi-year certification process.
+- Re-entry, descent and landing: Widely seen as the most dangerous phase, requiring precise thermal protection and a 10-parachute sequential deployment system, validated through repeated air- drop tests.
+- Radiation and microgravity effects: Crew must be shielded against cosmic and solar radiation, and long duration exposure causes bone and muscle loss and fluid shifts, effects still being characterised through Vyommitra and biological payloads on G1.
+- Life support systems: ISRO's heritage is in rockets and satellites, not habitats, and other spacefaring nations were reportedly unwilling to share life support know-how, forcing indigenous research and development from scratch.
+- Abort and escape systems: Must work reliably at every mission phase (pad, low altitude, high altitude), validated through the Test Vehicle Demonstration series, with the first successful abort test in October 2023.
+- Reasons for repeated delays: The COVID-19 pandemic, extended safety qualification requirements, reported fund flow and recruitment shortfalls flagged by the Parliamentary Standing Committee, and the need for additional, unplanned test flights, a pattern also seen internationally in programmes like NASA's Artemis.
+
+### Indigenous life-support and crew- Escape technology
+
+- Crew Escape System (CES): Validated through the Test Vehicle Demonstration abort test series; the crew module was successfully recovered from the Bay of Bengal in the first such test.
+- Environmental Control and Life Support System (ECLSS): Developed fully indigenously; maintains air quality by removing carbon dioxide and controlling oxygen levels, recycles water, and regulates temperature, pressure and humidity. An unpressurised engineering model is being validated on G1.
+- Other indigenous systems: The Crew Module Uprighting System (rights the capsule if it lands upside down after splashdown), the Crew Module-Service Module Connect and Disconnect System, the Apex Cover protecting the parachutes, and an indigenous bi- propellant Reaction Control System for descent and re-entry control.
+- Ground infrastructure: An upgraded launch pad with emergency escape systems, a dedicated Astronaut Training Facility in Bengaluru, and thousands of ground tests conducted to validate these systems before any crew flies.
+
+### Way forward / conclusion
+
+- Gaganyaan shows both the promise and the difficulty of indigenising a strategic, safety-critical technology: India has independently built a human-rated launch vehicle, crew and service modules, an escape system and a life support system, capabilities previously
+- The programme's repeated timeline slippage should be read not as failure but as a deliberate safety-over-speed approach, consistent with global human spaceflight programmes.
+- Sustained, ring-fenced funding, faster recruitment, and completion of remaining abort and parachute tests will determine whether Gaganyaan meets its role as the technological foundation for the Bharatiya Antariksh Station by 2035 and India's longer term crewed lunar ambitions.
+
+<details class="fold"><summary>Active recall questions</summary><details class="q"><summary>What do you recall about “Significance”?</summary><p>A stepping stone for advanced technology capability, sample return missions (like Chandrayaan-4) and further scientific exploration, as well as a platform for wider academia- industry partnership.</p></details><details class="q"><summary>What do you recall about “Human-rating of the launch vehicle”?</summary><p>Converting a proven cargo rocket into a human-rated one requires major redundancy and extra safety margins, a demanding, multi-year certification process.</p></details><details class="q"><summary>What do you recall about “Re-entry, descent and landing”?</summary><p>Widely seen as the most dangerous phase, requiring precise thermal protection and a 10-parachute sequential deployment system, validated through repeated air- drop tests.</p></details><details class="q"><summary>What do you recall about “Radiation and microgravity effects”?</summary><p>Crew must be shielded against cosmic and solar radiation, and long duration exposure causes bone and muscle loss and fluid shifts, effects still being characterised through Vyommitra and biological payloads on G1.</p></details><details class="q"><summary>What do you recall about “Life support systems”?</summary><p>ISRO's heritage is in rockets and satellites, not habitats, and other spacefaring nations were reportedly unwilling to share life support know-how, forcing indigenous research and development from scratch.</p></details><details class="q"><summary>What do you recall about “Abort and escape systems”?</summary><p>Must work reliably at every mission phase (pad, low altitude, high altitude), validated through the Test Vehicle Demonstration series, with the first successful abort test in October 2023.</p></details></details>
+
+<div class="src"><h3>References &amp; Further Reading</h3><ul><li>Syllabus topic: <strong>Bharatiya antariksh station by 2035</strong> (GS 3 core notes). Verify current data and judgments against official sources.</li></ul></div>
