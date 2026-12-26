@@ -85,15 +85,17 @@ export function SyllabusSidebar({
       {/* Mobile / iPad overlay backdrop */}
       {open && (
         <div
-          className="fixed inset-0 top-[60px] bg-slate-900/35 backdrop-blur-[1px] z-30 lg:hidden tc-no-print"
+          className="fixed inset-0 top-0 bg-slate-900/45 backdrop-blur-[1px] z-40 lg:hidden tc-no-print"
           onClick={onCloseMobile}
         />
       )}
 
       <aside
         aria-label="Syllabus navigation"
-        className={`tc-chrome tc-no-print fixed lg:sticky top-[60px] left-0 z-40 h-[calc(100vh-60px)] w-[305px] max-w-[88vw] shrink-0 tc-surface border-r tc-border flex flex-col transition-transform duration-200 ease-out ${
-          open ? 'translate-x-0 lg:flex' : '-translate-x-full lg:hidden'
+        className={`tc-chrome tc-no-print fixed lg:sticky top-0 lg:top-[60px] left-0 z-50 lg:z-30 h-[100dvh] lg:h-[calc(100dvh-60px)] w-[300px] max-w-[85vw] shrink-0 tc-surface border-r tc-border flex flex-col shadow-2xl lg:shadow-none transition-transform duration-200 ease-out ${
+          open
+            ? 'translate-x-0 pointer-events-auto lg:flex'
+            : '-translate-x-full pointer-events-none lg:hidden'
         }`}
       >
         {/* Exam Heading & Progress (Exam switcher moved to Right Profile Menu) */}
@@ -180,15 +182,15 @@ export function SyllabusSidebar({
                   <button
                     type="button"
                     onClick={() => setExpandedPapers(m => ({ ...m, [paper.id]: !pOpen }))}
-                    className="w-full min-h-[42px] px-2.5 py-2 flex items-center gap-2 rounded-lg text-left hover:bg-slate-100 dark:hover:bg-slate-800/70 transition"
+                    className="w-full min-w-0 min-h-[42px] px-2.5 py-2 flex items-center gap-2 rounded-lg text-left hover:bg-slate-100 dark:hover:bg-slate-800/70 transition"
                   >
                     {pOpen ? (
                       <ChevronDown className="w-4 h-4 text-[#0b2545] dark:text-amber-400 shrink-0" />
                     ) : (
                       <ChevronRight className="w-4 h-4 tc-muted shrink-0" />
                     )}
-                    <span className="font-bold text-[13px] tc-ink truncate">{paper.code}</span>
-                    <span className="ml-auto text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 tc-muted tabular-nums">
+                    <span className="font-bold text-[13px] tc-ink truncate flex-1 min-w-0">{paper.code}</span>
+                    <span className="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 tc-muted tabular-nums">
                       {pDone}/{allPaperCh.length}
                     </span>
                   </button>
