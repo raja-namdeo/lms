@@ -315,7 +315,7 @@ body.tc-focus-mode .tc-chrome {
    ============================================================ */
 @page {
   size: A4 portrait;
-  margin: 16mm 14mm 16mm 14mm;
+  margin: 14mm 12mm 14mm 12mm;
   @top-left {
     content: 'TOPPERCOMPASS';
     font-family: 'Inter', sans-serif;
@@ -366,9 +366,10 @@ body.tc-focus-mode .tc-chrome {
     color: #111827 !important;
     font-size: 9.5pt !important;
     width: 100% !important;
+    max-width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
-    overflow: visible !important;
+    overflow-x: hidden !important;
   }
   .tc-no-print, .tc-chrome, nav, aside, header, button.tc-no-print {
     display: none !important;
@@ -377,15 +378,35 @@ body.tc-focus-mode .tc-chrome {
     display: block !important;
   }
   /* Strip all outer layout padding/max-width so nothing clips on the right */
-  #root, #root > div, main, main > div {
+  #root, #root > div, #root > div > div, main, main > div, main > div > div {
     display: block !important;
+    position: static !important;
     padding: 0 !important;
     margin: 0 !important;
     max-width: 100% !important;
     width: 100% !important;
     min-width: 0 !important;
-    overflow: visible !important;
+    overflow-x: hidden !important;
     box-sizing: border-box !important;
+  }
+  /* Handwriting font for downloaded PDF study notes (Kalam — crisp Latin + Devanagari) */
+  .tc-booklet-chapter .tc-prose,
+  .tc-booklet-chapter .tc-prose p,
+  .tc-booklet-chapter .tc-prose li,
+  .tc-booklet-chapter .tc-prose blockquote {
+    font-family: 'Kalam', 'Segoe Print', 'Comic Sans MS', cursive !important;
+    font-size: 10pt !important;
+    line-height: 1.65 !important;
+    color: #172030 !important;
+  }
+  .tc-booklet-chapter .tc-prose h1,
+  .tc-booklet-chapter .tc-prose h2,
+  .tc-booklet-chapter .tc-prose h3,
+  .tc-booklet-chapter .tc-prose h4,
+  .tc-booklet-chapter .tc-prose table,
+  .tc-booklet-chapter .tc-prose th,
+  .tc-booklet-chapter .tc-prose td {
+    font-family: 'Kalam', 'Inter', sans-serif !important;
   }
   .tc-booklet-cover {
     width: 100% !important;

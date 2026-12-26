@@ -36,6 +36,14 @@
 - [x] Vector **Nagara vs Dravida Temple Architecture** diagram component (prints crisp in PDF).
 - [x] Booklet PDF Cover Page, Tabular Table of Contents, and Markdown (`.md`) exporter.
 - [x] Redundant legacy `.jsx/.js/.css` files removed; `run.sh` portable launcher added.
+- [x] Git repo initialized on `main` with remote `origin` (`https://github.com/raja-namdeo/lms.git`) and `.gitignore` protecting `.env`, `data/`, and `dist/`.
+- [x] `/api/ai/proxy` endpoint added; Mains evaluator & AI chat upgraded to return Markdown comparison tables + visual flow/concept maps.
+- [x] `ErrorBoundary`, `NotFoundView` (404), SEO meta/OG tags, `public/robots.txt`, and `public/sitemap.xml`.
+- [x] Responsive `LandingPage` across phone/iPad/laptop/desktop + blue-screen UPSC pillar/route overlay & **Daily Study Reminders** in `HomeView`.
+- [x] Reading Threshold Engine in `ChapterReaderView` (scroll depth ≥ 70% + active reading time ≥ 30s unlocks PYQ Quiz badge & progress bar).
+- [x] Admin Console upgraded with **Analytics** & **Dev Goals** tabs.
+- [x] PDF Export hardened against right-edge overflow (`@media print` width/flex/table/overflow fixes) + **Kalam handwriting font** for PDF downloads.
+- [x] Dark mode polish for table headers, figures, and native form inputs.
 
 ## 3. Open for Contributors (Good First PRs)
 - [ ] Enrich remaining older migrated GS 1–3 notes with verified Wikimedia Commons image plates & SVG diagrams.
