@@ -107,7 +107,7 @@ export function SyllabusSidebar({
 
       <aside
         aria-label="Syllabus navigation"
-        className={`tc-chrome tc-no-print fixed lg:sticky top-0 lg:top-[60px] left-0 z-50 lg:z-30 h-[100dvh] lg:h-[calc(100dvh-60px)] w-[300px] max-w-[85vw] shrink-0 tc-surface border-r tc-border flex flex-col shadow-2xl lg:shadow-none transition-transform duration-200 ease-out ${
+        className={`tc-chrome tc-no-print fixed lg:sticky lg:self-start top-0 lg:top-[60px] left-0 z-50 lg:z-30 h-[100dvh] lg:h-[calc(100dvh-60px)] w-[300px] max-w-[85vw] shrink-0 tc-surface border-r tc-border flex flex-col shadow-2xl lg:shadow-none transition-transform duration-200 ease-out ${
           open
             ? 'translate-x-0 pointer-events-auto lg:flex'
             : '-translate-x-full pointer-events-none lg:hidden'
@@ -193,7 +193,7 @@ export function SyllabusSidebar({
         </div>
 
         {/* Scrollable Hierarchy: Paper -> Subject -> Unit -> Chapter */}
-        <nav className="flex-1 overflow-y-auto tc-scroll px-2 py-2 space-y-1">
+        <nav className="flex-1 min-h-0 overflow-y-auto overscroll-contain tc-scroll px-2 py-2 space-y-1">
           {tree.length === 0 ? (
             <div className="text-center py-8 px-4 text-xs tc-muted">No chapters match your current filter.</div>
           ) : (
