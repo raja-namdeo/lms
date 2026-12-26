@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen, CheckSquare, Columns2, Eye, FileDown, Printer, Sparkles, Square, Type, ZoomIn, ZoomOut
 } from 'lucide-react';
@@ -7,6 +7,7 @@ import { api } from '../services/api';
 import { BrandEmblem } from '../components/BrandEmblem';
 import { PedagogicalBlock } from '../components/PedagogicalBlocks';
 import { chaptersToMarkdown, downloadTextFile } from '../components/MarkdownExporter';
+import { printBookletElement } from '../components/BookletPrintEngine';
 
 interface Props {
   exam: Exam;
@@ -31,6 +32,12 @@ export function BookletExportView({ exam, chapters, preselectedChapterId }: Prop
   const [density, setDensity] = useState<'dense' | 'comfortable'>('dense');
   const [paperTone, setPaperTone] = useState<'cream' | 'white'>('cream');
   const [zoom, setZoom] = useState<number>(0.9);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+
+  // Auto-expand all collapsible <details> inside the live preview so preview matches printed PDF 1:1
+  useEffect(() => {
+    stageRef.current?.querySelectorAll('details').forEach(d => d.setAttribute('open', 'true'));
+  }, [loaded, cols, fontStyle, density]);
 
   useEffect(() => {
     if (preselectedChapterId) {
@@ -81,8 +88,21 @@ export function BookletExportView({ exam, chapters, preselectedChapterId }: Prop
     setSelectedIds(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
 
   const handlePrintPdf = async () => {
-    if (!loaded.length) await loadPreview();
-    setTimeout(() => window.print(), 250);
+    if (!loaded.length) {
+      await loadPreview();
+      await new Promise(r => setTimeout(r, 200));
+    }
+    if (stageRef.current) {
+      await printBookletElement(stageRef.current, {
+        title: effectiveTitle,
+        cols,
+        fontStyle,
+        density,
+        paperHex
+      });
+    } else {
+      window.print();
+    }
   };
 
   const handleExportMd = async () => {
@@ -329,7 +349,7 @@ export function BookletExportView({ exam, chapters, preselectedChapterId }: Prop
             className="tc-pdf-zoom-layer"
             style={{ zoom } as React.CSSProperties}
           >
-            <div className="tc-pdf-stage">
+            <div ref={stageRef} className="tc-pdf-stage">
               {/* SHEET 1: FULL-BLUE FRONT COVER (With Toppercompass Logo) */}
               <div className="tc-pdf-sheet-wrap">
                 <div className="tc-pdf-page-label">Page 1 of {totalPagesEstimate}+ · Front Cover (Full A4)</div>
