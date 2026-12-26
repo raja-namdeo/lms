@@ -284,7 +284,7 @@ export function BookletExportView({ exam, chapters, preselectedChapterId }: Prop
             <article
               key={ch.id}
               className="tc-booklet-chapter tc-surface rounded-2xl p-6 sm:p-10 shadow-sm w-full max-w-full overflow-hidden"
-              style={{ fontFamily: "'Kalam', 'Segoe Print', cursive" }}
+              style={{ fontFamily: "'Patrick Hand', 'Literata', cursive" }}
             >
               {/* Decorative book chapter header */}
               <div className="mb-6 pb-3 border-b-2 border-[#0b2545] relative">

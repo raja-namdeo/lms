@@ -401,15 +401,16 @@ body.tc-focus-mode .tc-chrome {
     overflow-x: hidden !important;
     box-sizing: border-box !important;
   }
-  /* Handwriting font for downloaded PDF study notes (Kalam — crisp Latin + Devanagari) */
+  /* Neat handwriting font for downloaded PDF study notes (Patrick Hand — crisp book feel) */
   .tc-booklet-chapter .tc-prose,
   .tc-booklet-chapter .tc-prose p,
   .tc-booklet-chapter .tc-prose li,
   .tc-booklet-chapter .tc-prose blockquote {
-    font-family: 'Kalam', 'Segoe Print', 'Comic Sans MS', cursive !important;
-    font-size: 10pt !important;
-    line-height: 1.65 !important;
+    font-family: 'Patrick Hand', 'Literata', cursive !important;
+    font-size: 8pt !important;
+    line-height: 1.36 !important;
     color: #172030 !important;
+    margin-bottom: 0.35rem !important;
   }
   .tc-booklet-chapter .tc-prose h1,
   .tc-booklet-chapter .tc-prose h2,
@@ -418,7 +419,7 @@ body.tc-focus-mode .tc-chrome {
   .tc-booklet-chapter .tc-prose table,
   .tc-booklet-chapter .tc-prose th,
   .tc-booklet-chapter .tc-prose td {
-    font-family: 'Kalam', 'Inter', sans-serif !important;
+    font-family: 'Patrick Hand', 'Inter', sans-serif !important;
   }
   .tc-booklet-cover {
     width: 100% !important;
@@ -466,7 +467,7 @@ body.tc-focus-mode .tc-chrome {
   /* Dense two-column book layout inside each chapter */
   .tc-booklet-chapter-body {
     column-count: 2 !important;
-    column-gap: 7mm !important;
+    column-gap: 6mm !important;
     column-rule: 0.5pt solid #cbd5e1 !important;
   }
   .tc-booklet-chapter-body figure,
@@ -478,9 +479,9 @@ body.tc-focus-mode .tc-chrome {
   .tc-booklet-chapter .tc-prose p,
   .tc-booklet-chapter .tc-prose li,
   .tc-booklet-chapter .tc-prose blockquote {
-    font-size: 8.5pt !important;
-    line-height: 1.42 !important;
-    margin-bottom: 0.45rem !important;
+    font-size: 8pt !important;
+    line-height: 1.36 !important;
+    margin-bottom: 0.35rem !important;
   }
   .tc-booklet-endcover {
     width: 100% !important;
