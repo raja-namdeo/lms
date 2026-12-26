@@ -510,7 +510,26 @@ export function AISettingsView({ aiConfig, onSave }: { aiConfig: AIConfig; onSav
 export function AdminCurriculumView({
   exam, papers, chapters, onRefresh, onSelectChapter
 }: { exam: Exam; papers: Paper[]; chapters: ChapterMeta[]; onRefresh: () => Promise<void>; onSelectChapter: (id: string) => void }) {
-  const [tab, setTab] = useState<'curriculum' | 'users'>('curriculum');
+  const [tab, setTab] = useState<'curriculum' | 'users' | 'analytics' | 'goals'>('curriculum');
+  const [devGoals, setDevGoals] = useState<Array<{ id: string; title: string; area: string; done: boolean }>>(() => {
+    try {
+      const s = localStorage.getItem('tc_admin_dev_goals_v1');
+      if (s) return JSON.parse(s);
+    } catch {}
+    return [
+      { id: 'g1', title: 'Configure Google OAuth after custom domain setup', area: 'Auth', done: false },
+      { id: 'g2', title: 'Add OpenRouter / Gemini API key in Vercel env', area: 'AI', done: false },
+      { id: 'g3', title: 'Add more SVG diagrams for GS-2 & GS-3 chapters', area: 'Content', done: false },
+      { id: 'g4', title: 'Verify A4 PDF booklet print across Safari & Chrome', area: 'PDF', done: true }
+    ];
+  });
+  const [newGoalTitle, setNewGoalTitle] = useState('');
+  const [newGoalArea, setNewGoalArea] = useState('Product');
+
+  const saveGoals = (next: typeof devGoals) => {
+    setDevGoals(next);
+    try { localStorage.setItem('tc_admin_dev_goals_v1', JSON.stringify(next)); } catch {}
+  };
   const [users, setUsers] = useState<Array<{
     id: string; name: string; role: 'admin' | 'learner'; avatar_color: string;
     daily_goal_min: number; exam_id: string; xp: number;
@@ -607,12 +626,18 @@ export function AdminCurriculumView({
             <p className="text-xs tc-muted">Manage curriculum &amp; beta tester accounts directly in SQLite.</p>
           </div>
           <div className="flex items-center gap-2">
-            <div className="flex p-1 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-xs font-bold">
+            <div className="flex flex-wrap p-1 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-xs font-bold gap-0.5">
               <button type="button" onClick={() => setTab('curriculum')} className={`px-3 py-1 rounded-md ${tab === 'curriculum' ? 'bg-[#0b2545] text-white' : 'tc-muted'}`}>
                 Curriculum
               </button>
               <button type="button" onClick={() => { setTab('users'); loadUsers(); }} className={`px-3 py-1 rounded-md ${tab === 'users' ? 'bg-[#0b2545] text-white' : 'tc-muted'}`}>
                 Users
+              </button>
+              <button type="button" onClick={() => { setTab('analytics'); loadUsers(); }} className={`px-3 py-1 rounded-md ${tab === 'analytics' ? 'bg-[#0b2545] text-white' : 'tc-muted'}`}>
+                Analytics
+              </button>
+              <button type="button" onClick={() => setTab('goals')} className={`px-3 py-1 rounded-md ${tab === 'goals' ? 'bg-[#0b2545] text-white' : 'tc-muted'}`}>
+                Dev Goals
               </button>
             </div>
             <button type="button" onClick={exportJson} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border tc-border text-xs font-bold">
@@ -621,7 +646,106 @@ export function AdminCurriculumView({
           </div>
         </div>
 
-        {tab === 'users' ? (
+        {tab === 'analytics' ? (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              {[
+                { label: 'Total Users', val: users.length || 1 },
+                { label: 'Total Study Time', val: `${Math.round(users.reduce((a, u) => a + (u.total_sec || 0), 0) / 60)}m` },
+                { label: 'Chapters Completed', val: users.reduce((a, u) => a + (u.completed_chapters || 0), 0) },
+                { label: 'Tests Submitted', val: users.reduce((a, u) => a + (u.tests_taken || 0), 0) }
+              ].map(k => (
+                <div key={k.label} className="p-4 rounded-xl border tc-border tc-surface-alt">
+                  <div className="text-[11px] font-bold uppercase tracking-wider tc-muted">{k.label}</div>
+                  <div className="text-2xl font-extrabold tc-ink mt-1">{k.val}</div>
+                </div>
+              ))}
+            </div>
+            <div className="p-4 rounded-xl border tc-border tc-surface-alt space-y-2.5">
+              <div className="text-xs font-bold tc-ink">Engagement by Learner</div>
+              {users.length === 0 ? (
+                <div className="text-xs tc-muted">No user activity loaded yet.</div>
+              ) : (
+                users.map(u => {
+                  const pct = chapters.length ? Math.min(100, Math.round((u.completed_chapters / chapters.length) * 100)) : 0;
+                  return (
+                    <div key={u.id} className="space-y-1">
+                      <div className="flex justify-between text-xs">
+                        <span className="font-semibold tc-ink">{u.name} <span className="tc-muted font-normal">({u.role})</span></span>
+                        <span className="tc-muted">{u.completed_chapters}/{chapters.length} ch ({pct}%) · {Math.round(u.total_sec / 60)}m</span>
+                      </div>
+                      <div className="h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                        <div className="h-full rounded-full bg-[#0b2545] dark:bg-amber-400" style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        ) : tab === 'goals' ? (
+          <div className="space-y-4">
+            <div className="p-4 rounded-xl border tc-border tc-surface-alt space-y-2">
+              <div className="flex items-center justify-between text-xs font-bold tc-ink">
+                <span>Development Feel Goals Progress</span>
+                <span>{devGoals.filter(g => g.done).length} / {devGoals.length} completed</span>
+              </div>
+              <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-emerald-500 transition-all"
+                  style={{ width: `${devGoals.length ? Math.round((devGoals.filter(g => g.done).length / devGoals.length) * 100) : 0}%` }}
+                />
+              </div>
+            </div>
+            <form
+              onSubmit={e => {
+                e.preventDefault();
+                if (!newGoalTitle.trim()) return;
+                saveGoals([...devGoals, { id: String(Date.now()), title: newGoalTitle.trim(), area: newGoalArea, done: false }]);
+                setNewGoalTitle('');
+              }}
+              className="flex flex-wrap gap-2"
+            >
+              <input
+                value={newGoalTitle}
+                onChange={e => setNewGoalTitle(e.target.value)}
+                placeholder="Add a development goal…"
+                className="flex-1 min-w-[180px] px-3 py-2 text-xs rounded-lg border tc-border tc-surface tc-ink"
+              />
+              <select value={newGoalArea} onChange={e => setNewGoalArea(e.target.value)} className="px-3 py-2 text-xs rounded-lg border tc-border tc-surface tc-ink">
+                {['Product', 'UI/UX', 'AI', 'Content', 'PDF', 'Auth'].map(a => <option key={a} value={a}>{a}</option>)}
+              </select>
+              <button type="submit" className="px-4 py-2 rounded-lg bg-[#0b2545] text-white text-xs font-bold inline-flex items-center gap-1">
+                <Plus className="w-3.5 h-3.5" /> Add Goal
+              </button>
+            </form>
+            <div className="space-y-2">
+              {devGoals.map(g => (
+                <div key={g.id} className="flex items-center justify-between gap-3 p-3 rounded-xl border tc-border tc-surface-alt">
+                  <label className="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+                    <input
+                      type="checkbox"
+                      checked={g.done}
+                      onChange={() => saveGoals(devGoals.map(x => x.id === g.id ? { ...x, done: !x.done } : x))}
+                      className="w-4 h-4 accent-[#0b2545] shrink-0"
+                    />
+                    <span className={`text-xs truncate ${g.done ? 'line-through tc-muted' : 'tc-ink font-semibold'}`}>{g.title}</span>
+                  </label>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-[10px] font-bold tc-muted">{g.area}</span>
+                    <button
+                      type="button"
+                      onClick={() => saveGoals(devGoals.filter(x => x.id !== g.id))}
+                      className="p-1 rounded hover:bg-red-50 dark:hover:bg-red-900/30 text-slate-400 hover:text-red-600"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : tab === 'users' ? (
           <div className="space-y-4">
             <form onSubmit={addUser} className="flex flex-wrap gap-2 p-4 rounded-xl border tc-border tc-surface-alt">
               <input

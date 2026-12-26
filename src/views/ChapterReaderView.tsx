@@ -72,7 +72,29 @@ export function ChapterReaderView({
   const [aiOut, setAiOut] = useState('');
   const [aiBusy, setAiBusy] = useState(false);
   const [selText, setSelText] = useState('');
+  // Threshold-based reading tracker (scroll depth + active reading seconds)
+  const [readSec, setReadSec] = useState(0);
+  const [scrollPct, setScrollPct] = useState(0);
   const isAdmin = profile.role === 'admin';
+
+  useEffect(() => {
+    setReadSec(0);
+    setScrollPct(0);
+    const onScroll = () => {
+      const doc = document.documentElement;
+      const max = Math.max(1, doc.scrollHeight - window.innerHeight);
+      const pct = Math.min(100, Math.round((window.scrollY / max) * 100));
+      setScrollPct(prev => Math.max(prev, pct));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    const timer = setInterval(() => {
+      if (!document.hidden) setReadSec(s => s + 1);
+    }, 1000);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      clearInterval(timer);
+    };
+  }, [chapterId]);
 
   useEffect(() => {
     let alive = true;
@@ -651,6 +673,32 @@ export function ChapterReaderView({
           )}
         </section>
       )}
+
+      {/* Threshold-Based Reading Progress Bar */}
+      <div className="tc-no-print tc-surface rounded-xl p-3.5 border tc-border space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="font-bold tc-ink flex items-center gap-2">
+            <Clock className="w-3.5 h-3.5 text-[#c96a08]" />
+            <span>Reading Threshold</span>
+            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+              (done || isAdmin || (scrollPct >= 70 && readSec >= 30))
+                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
+                : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
+            }`}>
+              {(done || isAdmin || (scrollPct >= 70 && readSec >= 30)) ? 'PYQ Quiz Unlocked' : 'In Progress'}
+            </span>
+          </div>
+          <div className="text-[11px] tc-muted font-semibold">
+            Scroll: <span className="tc-ink">{scrollPct}%</span> / 70% · Time: <span className="tc-ink">{readSec}s</span> / 30s
+          </div>
+        </div>
+        <div className="h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-[#0b2545] via-[#d97706] to-emerald-500 transition-all duration-300"
+            style={{ width: `${Math.min(100, Math.round((Math.min(1, scrollPct / 70) * 50) + (Math.min(1, readSec / 30) * 50)))}%` }}
+          />
+        </div>
+      </div>
 
       {/* Previous / Next Chapter Pagination */}
       <div className="tc-no-print grid sm:grid-cols-2 gap-3">
