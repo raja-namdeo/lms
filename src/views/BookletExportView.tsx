@@ -280,9 +280,9 @@ export function BookletExportView({ exam, chapters, preselectedChapterId }: Prop
           </div>
 
           {/* 2. AUTO-GENERATED TABLE OF CONTENTS (TEXTBOOK INDEX) */}
-          <div className="tc-booklet-toc tc-surface rounded-2xl p-8 sm:p-12 shadow-sm">
-            <div className="flex items-center justify-between border-b-2 border-[#0b2545] pb-4 mb-6">
-              <div>
+          <div className="tc-booklet-toc tc-surface rounded-2xl p-6 sm:p-10 shadow-sm w-full max-w-full overflow-hidden">
+            <div className="flex items-center justify-between gap-3 border-b-2 border-[#0b2545] pb-4 mb-6">
+              <div className="min-w-0">
                 <div className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#c96a08]">Contents</div>
                 <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#0b2545] dark:text-white mt-0.5">
                   Table of Contents
@@ -290,27 +290,27 @@ export function BookletExportView({ exam, chapters, preselectedChapterId }: Prop
               </div>
               <BrandEmblem size={32} />
             </div>
-            <table className="w-full text-sm border-collapse">
+            <table className="w-full table-fixed text-sm border-collapse">
               <thead>
                 <tr className="border-b border-[#0b2545]/25 text-[10px] uppercase tracking-wider text-[#64748b]">
-                  <th className="py-2 pr-3 text-left w-12">Ch.</th>
+                  <th className="py-2 pr-2 text-left w-10">Ch.</th>
                   <th className="py-2 text-left">Chapter Title &amp; Unit</th>
-                  <th className="py-2 pl-3 text-right w-32">Section / Era</th>
+                  <th className="py-2 pl-2 text-right w-28">Section</th>
                 </tr>
               </thead>
               <tbody className="divide-y tc-border">
                 {loaded.map((ch, idx) => (
                   <tr key={ch.id}>
-                    <td className="py-2.5 pr-3 font-mono text-xs font-bold text-[#c96a08] align-top">
+                    <td className="py-2.5 pr-2 font-mono text-xs font-bold text-[#c96a08] align-top">
                       {String(idx + 1).padStart(2, '0')}
                     </td>
-                    <td className="py-2.5 align-top">
-                      <div className="font-serif font-semibold tc-ink leading-snug">{ch.title}</div>
-                      <div className="text-[11px] tc-muted mt-0.5">
+                    <td className="py-2.5 align-top break-words">
+                      <div className="font-serif font-semibold tc-ink leading-snug break-words">{ch.title}</div>
+                      <div className="text-[11px] tc-muted mt-0.5 break-words">
                         {ch.subject}{ch.unit ? ` · ${ch.unit}` : ''}
                       </div>
                     </td>
-                    <td className="py-2.5 pl-3 text-right text-[11px] tc-muted font-semibold align-top whitespace-nowrap">
+                    <td className="py-2.5 pl-2 text-right text-[11px] tc-muted font-semibold align-top break-words">
                       {ch.era_tag || ch.paper_title}
                     </td>
                   </tr>
@@ -319,28 +319,32 @@ export function BookletExportView({ exam, chapters, preselectedChapterId }: Prop
             </table>
           </div>
 
-          {/* 3. RENDERED TYPESET CHAPTERS */}
+          {/* 3. RENDERED TYPESET CHAPTERS (Handwriting font in preview & PDF) */}
           {loaded.map((ch, idx) => (
-            <article key={ch.id} className="tc-booklet-chapter tc-surface rounded-2xl p-8 sm:p-10 shadow-sm">
-              <div className="flex items-center justify-between border-b-2 border-[#0b2545] pb-3 mb-6">
-                <div>
-                  <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#c96a08]">
+            <article
+              key={ch.id}
+              className="tc-booklet-chapter tc-surface rounded-2xl p-6 sm:p-10 shadow-sm w-full max-w-full overflow-hidden"
+              style={{ fontFamily: "'Kalam', 'Segoe Print', cursive" }}
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2 border-b-2 border-[#0b2545] pb-3 mb-6">
+                <div className="min-w-0 flex-1">
+                  <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#c96a08] break-words">
                     Chapter {idx + 1} · {ch.paper_title} · {ch.subject}
                   </div>
                   <h2
-                    className="tc-booklet-chapter-title font-serif text-2xl sm:text-3xl font-bold tc-ink mt-1"
+                    className="tc-booklet-chapter-title font-bold text-2xl sm:text-3xl tc-ink mt-1 break-words"
                     data-running-title={`${idx + 1}. ${ch.title}`}
                   >
                     {ch.title}
                   </h2>
                 </div>
                 {ch.era_tag && (
-                  <span className="px-2.5 py-1 rounded bg-[#0b2545] text-white text-[10px] font-bold uppercase shrink-0">
+                  <span className="px-2.5 py-1 rounded bg-[#0b2545] text-white text-[10px] font-bold uppercase break-words max-w-full">
                     {ch.era_tag}
                   </span>
                 )}
               </div>
-              {ch.subtitle && <p className="text-sm tc-muted italic mb-6">{ch.subtitle}</p>}
+              {ch.subtitle && <p className="text-sm tc-muted italic mb-6 break-words">{ch.subtitle}</p>}
               {ch.blocks.map(b => (
                 <PedagogicalBlock key={b.id} block={b} highlight={false} />
               ))}

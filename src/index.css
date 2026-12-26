@@ -435,7 +435,8 @@ body.tc-focus-mode .tc-chrome {
     border-radius: 0 !important;
     box-shadow: none !important;
     width: 100% !important;
-    max-width: 100% !important;
+    max-width: 186mm !important;
+    overflow-x: hidden !important;
   }
   .tc-booklet-chapter {
     page-break-before: always !important;
@@ -446,8 +447,8 @@ body.tc-focus-mode .tc-chrome {
     border-radius: 0 !important;
     box-shadow: none !important;
     width: 100% !important;
-    max-width: 100% !important;
-    overflow: visible !important;
+    max-width: 186mm !important;
+    overflow-x: hidden !important;
   }
   .tc-booklet-chapter:first-of-type {
     page-break-before: auto !important;
