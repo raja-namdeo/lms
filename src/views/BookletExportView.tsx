@@ -133,51 +133,46 @@ export function BookletExportView({ exam, chapters, atlasMaps = [], preselectedC
     >
       {/* Control Panel (hidden during print) */}
       <section className="tc-no-print tc-surface rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <h1 className="font-serif text-xl sm:text-2xl font-bold tc-ink flex items-center gap-2">
-              <BookOpen className="w-5 h-5 sm:w-6 sm:h-6 text-[#c96a08] shrink-0" />
-              <span>Booklet PDF Previewer &amp; Export</span>
-            </h1>
-            <p className="text-xs sm:text-sm tc-muted mt-1 leading-relaxed">
-              Live 1:1 A4 book preview — <strong>Front Cover</strong> → <strong>Dense Chapter Pages</strong> (no Page 2 / TOC, chapter details in footer) → <strong>Full-Blue End Cover</strong> with Toppercompass logo.
-            </p>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-serif text-xl sm:text-2xl font-bold tc-ink flex items-center gap-2">
+            <BookOpen className="w-5 h-5 text-[#c96a08] shrink-0" />
+            <span>PDF Booklet</span>
+          </h1>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={handlePrintPdf}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0b2545] text-white text-xs font-bold hover:bg-[#133256] shadow-sm transition"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0A0A0A] text-white text-xs font-bold hover:bg-neutral-800 shadow-sm transition"
             >
-              <Printer className="w-4 h-4" /> Print / Save PDF
+              <Printer className="w-4 h-4" /> Save PDF
             </button>
             <button
               type="button"
               onClick={handleExportMd}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border tc-border tc-surface text-xs font-bold tc-ink hover:border-[#0b2545] transition"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border tc-border tc-surface text-xs font-bold tc-ink hover:border-[#0A0A0A] transition"
+              title="Export Markdown"
             >
-              <FileDown className="w-4 h-4 text-[#c96a08]" /> Export .md
+              <FileDown className="w-4 h-4 text-[#c96a08]" /> .md
             </button>
           </div>
         </div>
 
         {/* Mode Tabs */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-2">
           {([
-            ['single', 'Single Chapter', 'Standalone revision sheet'],
-            ['subject', 'Full Subject Booklet', 'All chapters in syllabus order'],
-            ['multi', 'Custom Multi-Select', 'Hand-pick specific chapters']
-          ] as const).map(([k, title, sub]) => (
+            ['single', 'Single'],
+            ['subject', 'Subject'],
+            ['multi', 'Custom']
+          ] as const).map(([k, title]) => (
             <button
               key={k}
               type="button"
               onClick={() => setMode(k)}
-              className={`p-3 rounded-xl border text-left transition ${
-                mode === k ? 'bg-[#0b2545] text-white border-[#0b2545]' : 'tc-surface-alt tc-border hover:border-[#0b2545]'
+              className={`p-2.5 rounded-xl border text-center text-xs font-bold transition ${
+                mode === k ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]' : 'tc-surface-alt tc-border tc-ink hover:border-[#0A0A0A]'
               }`}
             >
-              <div className="text-xs font-bold">{title}</div>
-              <div className={`text-[11px] mt-0.5 ${mode === k ? 'text-white/75' : 'tc-muted'}`}>{sub}</div>
+              {title}
             </button>
           ))}
         </div>

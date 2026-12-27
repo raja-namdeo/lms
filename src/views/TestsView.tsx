@@ -481,7 +481,7 @@ function TestRunner({
                       <button
                         type="button"
                         onClick={() => setElim(e => ({ ...e, [ek]: !e[ek] }))}
-                        className={`w-9 rounded-xl border text-sm font-bold ${isElim ? 'border-red-400 text-red-600 bg-red-50' : 'tc-border tc-surface-alt tc-muted'}`}
+                        className={`w-9 rounded-xl border text-sm font-bold ${isElim ? 'border-red-400 text-red-600 bg-red-50 dark:bg-red-950/40 dark:text-red-300' : 'tc-border tc-surface-alt tc-muted'}`}
                         title="Eliminate option"
                       >
                         ×

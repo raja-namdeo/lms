@@ -288,9 +288,9 @@ function isAuthErrorMsg(msg) {
 }
 
 const DEPRECATED_MODELS = new Set(['deepseek/deepseek-r1', 'deepseek/deepseek-r1:free', 'deepseek/deepseek-chat-v3-0324:free']);
+const GEMINI_VARIANTS = ['google/gemini-2.0-flash-lite-001', 'google/gemini-2.0-flash-001', 'google/gemini-2.5-flash-lite', 'google/gemini-2.5-flash'];
 const FALLBACK_MODELS = [
   'deepseek/deepseek-chat',
-  'google/gemini-2.0-flash-lite-001',
   'openai/gpt-4o-mini',
   'meta-llama/llama-3.3-70b-instruct',
   'qwen/qwen-2.5-72b-instruct'
@@ -298,12 +298,30 @@ const FALLBACK_MODELS = [
 
 function normalizeModelId(m) {
   const clean = String(m || '').trim();
-  if (!clean || DEPRECATED_MODELS.has(clean)) return 'deepseek/deepseek-chat';
+  if (!clean || DEPRECATED_MODELS.has(clean)) return 'google/gemini-2.0-flash-001';
   return clean;
 }
 
 function isModelUnavailableMsg(msg) {
   return /no longer available|no provider serves|model.*not found|not a valid model|404/i.test(String(msg || ''));
+}
+
+async function callDirectGemini(messages, geminiKey, preferredModel = 'gemini-2.0-flash') {
+  const modelName = /2\.5-flash-lite/i.test(preferredModel)
+    ? 'gemini-2.5-flash-lite'
+    : /2\.5-flash/i.test(preferredModel)
+    ? 'gemini-2.5-flash'
+    : 'gemini-2.0-flash';
+  const promptText = messages.map(m => `${m.role.toUpperCase()}: ${m.content}`).join('\n\n');
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${geminiKey}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error?.message || `Gemini HTTP ${r.status}`);
+  const text = j.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  return { text, provider: `Google Gemini (${modelName})` };
 }
 
 async function callConfiguredAI(messages, { useReasoning = false, temperature = 0.35, modelOverride = '' } = {}) {
@@ -313,10 +331,25 @@ async function callConfiguredAI(messages, { useReasoning = false, temperature = 
   const geminiKey = extractValidKey(process.env.GEMINI_API_KEY, /^AIza[a-zA-Z0-9_-]{20,}$/);
   const preferredModel = normalizeModelId(
     modelOverride || (useReasoning
-      ? (cfg.reasoningModel || 'deepseek/deepseek-chat')
-      : (cfg.model || process.env.DEFAULT_AI_MODEL || 'deepseek/deepseek-chat'))
+      ? (cfg.reasoningModel || 'google/gemini-2.0-flash-001')
+      : (cfg.model || process.env.DEFAULT_AI_MODEL || 'google/gemini-2.0-flash-001'))
   );
-  const modelsToTry = [preferredModel, ...FALLBACK_MODELS.filter(m => m !== preferredModel)];
+  const wantsGemini = /gemini/i.test(preferredModel);
+
+  // If the user explicitly picked a Gemini model AND direct GEMINI_API_KEY is available, call Gemini FIRST!
+  if (wantsGemini && geminiKey) {
+    try {
+      return await callDirectGemini(messages, geminiKey, preferredModel);
+    } catch (e) {
+      console.warn('[AI] Direct Gemini failed, trying OpenRouter Gemini:', e.message);
+    }
+  }
+
+  // Try matching vendor/model family BEFORE ever falling back to another provider (like DeepSeek)
+  const sameFamily = wantsGemini
+    ? [preferredModel, ...GEMINI_VARIANTS.filter(m => m !== preferredModel)]
+    : [preferredModel];
+  const modelsToTry = [...new Set([...sameFamily, ...FALLBACK_MODELS.filter(m => m !== preferredModel)])];
   const endpoint = String(cfg.endpoint || 'https://openrouter.ai/api/v1/chat/completions').trim()
     || 'https://openrouter.ai/api/v1/chat/completions';
 
@@ -328,7 +361,7 @@ async function callConfiguredAI(messages, { useReasoning = false, temperature = 
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${orKey}`,
-            'HTTP-Referer': process.env.FRONTEND_URL || 'https://lms-chi-three.vercel.app',
+            'HTTP-Referer': process.env.FRONTEND_URL || 'https://toppercompass.com',
             'X-Title': 'Toppercompass LMS'
           },
           body: JSON.stringify({ model, temperature, messages })
@@ -338,17 +371,19 @@ async function callConfiguredAI(messages, { useReasoning = false, temperature = 
           const errMsg = j.error?.message || `OpenRouter HTTP ${r.status}`;
           if (isAuthErrorMsg(errMsg)) {
             console.warn(`[AI] Skipping invalid/rejected OpenRouter key (${maskKey(orKey)}): ${errMsg}`);
-            break; // try next key
+            break;
           }
-          if (isModelUnavailableMsg(errMsg)) {
-            console.warn(`[AI] Model ${model} unavailable on OpenRouter; trying fallback…`);
-            continue; // try next model
+          if (isModelUnavailableMsg(errMsg) || (wantsGemini && /gemini/i.test(model))) {
+            console.warn(`[AI] ${model} failed (${errMsg}); trying next candidate…`);
+            continue;
           }
           throw new Error(errMsg);
         }
-        return { text: j.choices?.[0]?.message?.content || '', provider: `OpenRouter (${model})` };
+        const label = model === preferredModel ? model : `${model} (fallback from ${preferredModel})`;
+        return { text: j.choices?.[0]?.message?.content || '', provider: label };
       } catch (e) {
         console.warn(`[AI] OpenRouter (${model}) fallback:`, e.message);
+        if (wantsGemini && /gemini/i.test(model)) continue;
         break;
       }
     }
@@ -369,24 +404,15 @@ async function callConfiguredAI(messages, { useReasoning = false, temperature = 
     }
   }
 
-  if (geminiKey) {
+  if (geminiKey && !wantsGemini) {
     try {
-      const promptText = messages.map(m => `${m.role.toUpperCase()}: ${m.content}`).join('\n\n');
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${geminiKey}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
-      });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error?.message || `Gemini HTTP ${r.status}`);
-      const text = j.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      return { text, provider: 'Google Gemini' };
+      return await callDirectGemini(messages, geminiKey);
     } catch (e) {
       console.warn('[AI] Gemini fallback:', e.message);
     }
   }
 
-  return null; // Signals caller to return helpful offline preview (never raw 401 header error)
+  return null;
 }
 
 function handleApi(req, res, urlObj) {
