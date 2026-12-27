@@ -122,6 +122,10 @@
   line-height: 1.78;
   color: var(--tc-ink-soft);
 }
+.tc-ped-card {
+  content-visibility: auto;
+  contain-intrinsic-size: 260px;
+}
 .tc-font-serif .tc-prose,
 .tc-font-serif .tc-chapter-title {
   font-family: 'Literata', 'Charter', 'Georgia', serif;

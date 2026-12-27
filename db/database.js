@@ -288,6 +288,17 @@ export function initSchema(db) {
       est_cost_inr REAL DEFAULT 0,
       created_at INTEGER DEFAULT 0
     );
+
+    CREATE TABLE IF NOT EXISTS referrals (
+      code TEXT PRIMARY KEY,
+      created_by TEXT DEFAULT '',
+      bonus_days INTEGER DEFAULT 7,
+      max_uses INTEGER DEFAULT 25,
+      used_count INTEGER DEFAULT 0,
+      is_active INTEGER DEFAULT 1,
+      note TEXT DEFAULT '',
+      created_at INTEGER DEFAULT 0
+    );
   `);
 
   // Safe idempotent column migrations for existing toppercompass.db databases
@@ -300,4 +311,5 @@ export function initSchema(db) {
   addCol('profiles', 'onboarded', 'INTEGER DEFAULT 1');
   addCol('profiles', 'is_suspended', 'INTEGER DEFAULT 0');
   addCol('profiles', 'trial_ends_at', 'INTEGER DEFAULT 0');
+  addCol('profiles', 'referred_by', "TEXT DEFAULT ''");
 }

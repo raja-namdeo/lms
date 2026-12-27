@@ -1,4 +1,4 @@
-// Toppercompass — Modular OpenRouter (DeepSeek) AI Service Layer
+// Toppercompass — Modular OpenRouter AI Service Layer
 // All requests route via the server-side /api/ai/proxy bridge so API keys stay private & sanitized.
 import type { AIConfig, Chapter } from '../types';
 
@@ -8,10 +8,13 @@ export interface ChatMessage {
 }
 
 export const RECOMMENDED_MODELS = [
-  { id: 'deepseek/deepseek-chat', label: 'DeepSeek V3 Chat (Fast, High-Yield Notes)' },
-  { id: 'deepseek/deepseek-r1', label: 'DeepSeek R1 Reasoning (Deep Analysis & PYQs)' },
-  { id: 'deepseek/deepseek-chat-v3-0324:free', label: 'DeepSeek V3 Free Tier (OpenRouter)' },
-  { id: 'anthropic/claude-3.5-sonnet', label: 'Claude 3.5 Sonnet (Optional Override)' }
+  { id: 'google/gemini-2.0-flash-lite-001', label: 'Gemini 2.0 Flash-Lite (Cheapest · Ultra Fast)' },
+  { id: 'deepseek/deepseek-chat', label: 'DeepSeek V3 Chat (Low Cost · Best Quality)' },
+  { id: 'openai/gpt-4o-mini', label: 'GPT-4o Mini (Low Cost · Very Reliable)' },
+  { id: 'meta-llama/llama-3.3-70b-instruct', label: 'Llama 3.3 70B Instruct (Budget Friendly)' },
+  { id: 'qwen/qwen-2.5-72b-instruct', label: 'Qwen 2.5 72B Instruct (Budget · Strong Hindi/GS)' },
+  { id: 'mistralai/mistral-small-3.1-24b-instruct', label: 'Mistral Small 3.1 24B (Budget Fast)' },
+  { id: 'anthropic/claude-3.5-sonnet', label: 'Claude 3.5 Sonnet (Premium Override)' }
 ];
 
 export async function callOpenRouter(
@@ -20,7 +23,7 @@ export async function callOpenRouter(
   opts?: { useReasoning?: boolean }
 ): Promise<string> {
   const model = opts?.useReasoning
-    ? cfg?.reasoningModel || 'deepseek/deepseek-r1'
+    ? cfg?.reasoningModel || 'deepseek/deepseek-chat'
     : cfg?.model || 'deepseek/deepseek-chat';
 
   const res = await fetch('/api/ai/proxy', {
@@ -40,10 +43,6 @@ export async function callOpenRouter(
   return data.choices?.[0]?.message?.content || '';
 }
 
-/**
- * AI Chapter Summarizer
- * Generates 5–7 crisp Prelims-ready revision bullets & 1 Mains takeaway.
- */
 export async function summarizeChapter(chapter: Chapter, cfg?: Partial<AIConfig>): Promise<string> {
   const contentPreview = chapter.blocks
     .map(b => `${b.title}\n${b.body}`)
@@ -59,10 +58,6 @@ export async function summarizeChapter(chapter: Chapter, cfg?: Partial<AIConfig>
   );
 }
 
-/**
- * AI PYQ Generator
- * Generates UPSC-style statement MCQs or Mains 10/15-mark prompts with explanations.
- */
 export async function generatePYQs(
   topic: string,
   examTitle: string,
@@ -83,10 +78,6 @@ export async function generatePYQs(
   );
 }
 
-/**
- * Missing Syllabus Auto-Filler
- * Generates a full textbook chapter skeleton matching Toppercompass pedagogical blocks.
- */
 export async function draftMissingChapter(
   title: string,
   examTitle: string,

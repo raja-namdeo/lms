@@ -99,7 +99,19 @@ export interface Profile {
   onboarded?: number;
   is_suspended?: number;
   trial_ends_at?: number;
+  referred_by?: string;
   prefs: ProfilePrefs;
+}
+
+export interface ReferralCode {
+  code: string;
+  created_by: string;
+  bonus_days: number;
+  max_uses: number;
+  used_count: number;
+  is_active: number;
+  note: string;
+  created_at: number;
 }
 
 export interface AccessState {
@@ -280,6 +292,7 @@ export type ActiveRoute =
   | 'syllabus'
   | 'books'
   | 'maps'
+  | 'videos'
   | 'booklet'
   | 'plan'
   | 'ai'

@@ -426,12 +426,48 @@ export function getAutoDiagramsForChapter(chapter: Chapter, atlasMaps: AtlasMap[
     if (m) out.push(<RealAtlasEmbed key="atlas-8" map={m} title="Indian Art & Architecture: Major Heritage Sites" caption="Projected heritage atlas map for GS 1 Art & Culture Prelims & Mains." />);
   }
 
-  // 2. Guarantee EVERY article page averages ≥1 visual/diagram!
+  // 2. Guarantee EVERY article page has 2 rich visual elements (Map/Diagram + Subject Framework + Revision Matrix)!
   const hasBuiltInVisual =
-    chapter.blocks.some(b => b.block_type === 'image' || b.block_type === 'map' || /<svg\b/i.test(b.body || ''));
-  if (!out.length && !hasBuiltInVisual) {
+    chapter.blocks.filter(b => b.block_type === 'image' || b.block_type === 'map' || /<svg\b/i.test(b.body || '')).length;
+  const needed = Math.max(0, 2 - (out.length + hasBuiltInVisual));
+  if (needed >= 1) {
     out.push(<SubjectVisualPlate key={`plate-${chapter.id}`} chapter={chapter} />);
+  }
+  if (needed >= 2) {
+    out.push(<AnswerPyramidDiagram key={`pyr-${chapter.id}`} chapter={chapter} />);
   }
 
   return out;
+}
+
+// Second crisp visual plate: Mains Answer Structure & Prelims Recall Pyramid
+function AnswerPyramidDiagram({ chapter }: { chapter: Chapter }) {
+  const shortPaper = chapter.paper_title || 'GS';
+  return (
+    <Frame
+      title={`Exam Strategy Visual: ${chapter.title.slice(0, 42)}`}
+      badge="2nd Visual Anchor"
+      caption={`High-scoring ${shortPaper} answer architecture — pair with factual Articles, data & one concise diagram.`}
+    >
+      <svg viewBox="0 0 760 156" className="w-full h-auto" role="img" aria-label={`Exam pyramid for ${chapter.title}`}>
+        <rect width="760" height="156" rx="10" fill="#fafafa" stroke="#e2e8f0" />
+        {/* Pyramid left */}
+        <polygon points="150,18 250,136 50,136" fill="#f1f5f9" stroke="#0A0A0A" strokeWidth="1.5" />
+        <polygon points="150,18 190,65 110,65" fill="#0A0A0A" />
+        <text x="150" y="54" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#fff">INTRO</text>
+        <polygon points="110,65 190,65 220,101 80,101" fill="#d97706" fillOpacity="0.88" />
+        <text x="150" y="87" textAnchor="middle" fontSize="10" fontWeight="800" fill="#fff">CORE BODY</text>
+        <text x="150" y="123" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#0A0A0A">CONCLUSION</text>
+        {/* Right checklists */}
+        <g transform="translate(290, 22)">
+          <rect width="445" height="32" rx="7" fill="#0A0A0A" fillOpacity="0.06" stroke="#cbd5e1" />
+          <text x="14" y="20" fontSize="10.5" fontWeight="700" fill="#0A0A0A">1. Intro (2 lines): Define term, Article, Committee or recent stat</text>
+          <rect y="40" width="445" height="32" rx="7" fill="#d97706" fillOpacity="0.1" stroke="#fcd34d" />
+          <text x="14" y="60" fontSize="10.5" fontWeight="700" fill="#7c2d12">2. Body: 3–4 subheadings · Pros / Challenges · Indian example</text>
+          <rect y="80" width="445" height="32" rx="7" fill="#166534" fillOpacity="0.1" stroke="#86efac" />
+          <text x="14" y="100" fontSize="10.5" fontWeight="700" fill="#14532d">3. Way Forward: Balanced, constitutional, SDG / reform linked</text>
+        </g>
+      </svg>
+    </Frame>
+  );
 }

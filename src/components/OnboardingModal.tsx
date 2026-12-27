@@ -15,6 +15,7 @@ export function OnboardingModal({ profile, exams, onDone }: Props) {
   const [targetDate, setTargetDate] = useState(profile.target_date || '2027-05-23');
   const [dailyGoal, setDailyGoal] = useState(profile.daily_goal_min || 120);
   const [optional, setOptional] = useState(profile.prefs?.optional_subject || 'Sociology');
+  const [referralCode, setReferralCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
@@ -32,7 +33,8 @@ export function OnboardingModal({ profile, exams, onDone }: Props) {
         exam_id: examId,
         target_date: targetDate,
         daily_goal_min: dailyGoal,
-        optional_subject: optional
+        optional_subject: optional,
+        referral_code: referralCode.trim() || undefined
       });
       onDone(res.profile);
     } catch (ex: any) {
@@ -121,6 +123,16 @@ export function OnboardingModal({ profile, exams, onDone }: Props) {
               />
             </label>
           )}
+
+          <label className="block">
+            <span className="text-[11px] font-bold uppercase tc-muted">Referral Code (Optional — Bonus Trial Days)</span>
+            <input
+              value={referralCode}
+              onChange={e => setReferralCode(e.target.value.toUpperCase())}
+              placeholder="e.g. TC-WELCOME"
+              className="mt-1 w-full px-3 py-2 text-xs font-mono rounded-xl border tc-border tc-surface-alt tc-ink"
+            />
+          </label>
 
           {err && <div className="p-2.5 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 text-xs">{err}</div>}
 

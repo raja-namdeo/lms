@@ -48,8 +48,16 @@ export function TestsView({ profile, onSubmitted }: Props) {
     return Object.entries(m).sort((a, b) => Number(b[0]) - Number(a[0]));
   }, [bank]);
 
-  const preSubs = useMemo(() => [...new Set(bank?.prelims.map(q => q.subject).filter(Boolean) || [])].sort(), [bank]);
-  const mainSubs = useMemo(() => [...new Set(bank?.mains.map(q => q.subject).filter(Boolean) || [])].sort(), [bank]);
+  const preSubs = useMemo(() => [...new Set(bank?.prelims.map(q => q.subject || 'General / Mixed').filter(Boolean) || [])].sort(), [bank]);
+  const mainSubs = useMemo(() => [...new Set(bank?.mains.map(q => q.subject || 'General').filter(Boolean) || [])].sort(), [bank]);
+
+  // Uniform GS 1 / GS 2 / GS 3 / GS 4 Paper-wise Sectional Map (ensures parity across ALL GS papers!)
+  const GS_PAPER_SUBJECTS: Record<string, string[]> = {
+    'GS 1': ['Indian Art and Culture', 'Modern Indian History', 'World History', 'Indian Society', 'Geography'],
+    'GS 2': ['Polity and Constitution', 'Governance', 'Social Justice', 'International Relations'],
+    'GS 3': ['Indian Economy', 'Agriculture and Food Processing', 'Science and Technology', 'Environment and Ecology', 'Disaster Management', 'Internal Security'],
+    'GS 4': ['Ethics, Integrity and Aptitude']
+  };
 
   if (!bank) return <div className="py-12 text-center text-sm tc-muted">Loading PYQ archive from SQLite…</div>;
 
@@ -179,14 +187,56 @@ export function TestsView({ profile, onSubmitted }: Props) {
         </div>
       </section>
 
-      {/* Sectional Tests (Subject-Wise Prelims Drills + PDF Download) */}
+      {/* Paper-Wise Sectional Tests (Equal Parity: GS 1, GS 2, GS 3, GS 4 — Prelims + Mains!) */}
+      <section className="tc-surface rounded-2xl p-4 sm:p-6 shadow-sm space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-serif font-bold text-lg tc-ink flex items-center gap-2">
+            <Layers className="w-5 h-5 text-[#c96a08]" /> GS Paper-Wise Sectional Tests
+          </h2>
+          <span className="text-[11px] font-bold tc-muted">Uniform Prelims &amp; Mains coverage</span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          {Object.entries(GS_PAPER_SUBJECTS).map(([gs, subs]) => {
+            const prePool = bank.prelims.filter(q => subs.includes(q.subject));
+            const mainPool = bank.mains.filter(q => q.paper === gs);
+            return (
+              <div key={gs} className="p-3.5 rounded-xl border tc-border tc-surface-alt flex flex-col justify-between gap-2.5">
+                <div>
+                  <div className="font-bold text-sm tc-ink">{gs}</div>
+                  <div className="text-[11px] tc-muted mt-0.5">{prePool.length} Prelims · {mainPool.length} Mains</div>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {prePool.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTest({ key: `sec-gs-pre:${gs}`, name: `${gs} Prelims Sectional`, kind: 'prelims', items: shuffle(prePool).slice(0, 25) })}
+                      className="flex-1 px-2 py-1.5 rounded-lg bg-[#0A0A0A] text-white text-[10.5px] font-bold"
+                    >
+                      Prelims
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setActiveTest({ key: `sec-gs-main:${gs}`, name: `${gs} Mains Sectional`, kind: 'mains', items: shuffle(mainPool).slice(0, 8) })}
+                    className="flex-1 px-2 py-1.5 rounded-lg bg-[#c96a08] text-white text-[10.5px] font-bold"
+                  >
+                    Mains (AI)
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Subject-Wise Sectional Tests (Prelims Drills + PDF Download) */}
       <section className="tc-surface rounded-2xl p-4 sm:p-6 shadow-sm">
         <h2 className="font-serif font-bold text-lg tc-ink flex items-center gap-2 mb-3">
-          <Layers className="w-5 h-5 text-[#c96a08]" /> Sectional Tests (By Subject)
+          <Layers className="w-5 h-5 text-[#c96a08]" /> Subject Sectional Tests
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {preSubs.map(sub => {
-            const items = bank.prelims.filter(q => q.subject === sub);
+            const items = bank.prelims.filter(q => (q.subject || 'General / Mixed') === sub);
             return (
               <div key={sub} className="p-3.5 rounded-xl border tc-border tc-surface-alt flex items-center justify-between gap-2">
                 <div className="min-w-0">

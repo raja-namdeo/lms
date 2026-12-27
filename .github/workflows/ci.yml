@@ -18,6 +18,18 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Secret, DB & non-public keyword hygiene check (tracked files)
+        run: |
+          if git ls-files | grep -E '(^\.env$|^data/|toppercompass\.db|^temp/)'; then
+            echo "::error::Secrets, local SQLite DB, or temp/ notes must NOT be committed!"
+            exit 1
+          fi
+          if grep -rliE 'vision\s*ias|visionias|nitin\s*sangwan' src content db index.html public server.js; then
+            echo "::error::Found disallowed non-public brand reference!"
+            exit 1
+          fi
+          echo "Hygiene checks passed!"
+
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
@@ -61,18 +73,6 @@ jobs:
               }
             });
           "
-
-      - name: Secret & non-public keyword hygiene check
-        run: |
-          if [ -f .env ] || [ -f data/toppercompass.db ]; then
-            echo "::error::Secrets or local SQLite DB must NOT be committed!"
-            exit 1
-          fi
-          if grep -rliE 'vision\s*ias|visionias|nitin\s*sangwan' src content db index.html public server.js; then
-            echo "::error::Found disallowed non-public brand reference!"
-            exit 1
-          fi
-          echo "Hygiene checks passed!"
 
       - name: Verify PWA & SEO assets exist
         run: |

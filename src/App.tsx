@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Bell, Bot, CreditCard, Lock, Maximize2, Minimize2, PanelLeft, Search, Shield, Timer, X
 } from 'lucide-react';
@@ -20,13 +20,14 @@ import { HomeView } from './views/HomeView';
 import { ChapterReaderView } from './views/ChapterReaderView';
 import { BookletExportView } from './views/BookletExportView';
 import { TestsView } from './views/TestsView';
+import { VideosView } from './views/VideosView';
 import {
   AdminCurriculumView, AISettingsView, AnalyticsView, BookmarksView,
   BooksView, MapsAtlasView, PlanView, SettingsView, SyllabusView
 } from './views/ToolsViews';
 
 const VALID_ROUTES = new Set<string>([
-  'home', 'tests', 'analytics', 'bookmarks', 'syllabus', 'books', 'maps', 'booklet', 'plan', 'ai', 'admin', 'settings'
+  'home', 'tests', 'analytics', 'bookmarks', 'syllabus', 'books', 'maps', 'videos', 'booklet', 'plan', 'ai', 'admin', 'settings'
 ]);
 
 function parseUrlRoute(): { route: ActiveRoute | 'notfound'; chapterId: string } {
@@ -179,6 +180,7 @@ export function App() {
       syllabus: 'Syllabus Tracker — Toppercompass',
       books: 'Booklist — Toppercompass',
       maps: 'Maps Atlas — Toppercompass',
+      videos: 'Video Lectures — Toppercompass',
       booklet: 'Booklet PDF Export — Toppercompass',
       plan: 'Study Plan — Toppercompass',
       ai: 'AI Mentor Settings — Toppercompass',
@@ -246,20 +248,24 @@ export function App() {
     };
   }, [boot?.activeProfile?.id]);
 
-  const handleSelectExam = async (examId: string) => {
-    setActiveExamId(examId);
+  const handleSelectExam = useCallback(async (examId: string) => {
+    startTransition(() => {
+      setActiveExamId(examId);
+      setActiveChapterId('');
+      setRoute('home');
+    });
     const ex = await api.getExam(examId);
-    setExamData(ex);
-    setActiveChapterId('');
-    setRoute('home');
+    startTransition(() => setExamData(ex));
     if (boot?.activeProfile) {
       await api.updateProfile(boot.activeProfile.id, { exam_id: examId });
     }
-  };
+  }, [boot?.activeProfile]);
 
-  const handleSelectChapter = (id: string) => {
-    setActiveChapterId(id);
-    setRoute('chapter');
+  const handleSelectChapter = useCallback((id: string) => {
+    startTransition(() => {
+      setActiveChapterId(id);
+      setRoute('chapter');
+    });
     window.scrollTo({ top: 0, behavior: 'smooth' });
     api.getChapter(id)
       .then(res => {
@@ -267,7 +273,7 @@ export function App() {
         setChatCtx({ title: res.chapter.title, context: ctx });
       })
       .catch(() => {});
-  };
+  }, []);
 
   const handleAddHighlight = async (text: string, color: 'yellow' | 'green' | 'blue' | 'rose') => {
     if (!boot?.activeProfile || !activeChapterId) return;
@@ -536,7 +542,7 @@ export function App() {
             {/* Minimal Circular Profile Avatar Trigger */}
             <button
               type="button"
-              onClick={() => setDrawerOpen(true)}
+              onClick={() => startTransition(() => setDrawerOpen(true))}
               title={`${profile.name} (${profile.role}) — Profile, Exam Switcher & Tools`}
               aria-label="Open profile menu"
               className="w-9 h-9 rounded-full text-white text-xs font-extrabold inline-flex items-center justify-center shadow-sm ring-2 ring-transparent hover:ring-[#0b2545]/30 transition"
@@ -620,7 +626,7 @@ export function App() {
               const chIdx = examData.chapters.findIndex(c => c.id === activeChapterId);
               const isLockedByTrial =
                 Boolean(boot.access && !boot.access.isAdmin && !boot.access.trialActive && !(boot.access.paidExams || []).includes(activeExamId)) &&
-                chIdx >= 3;
+                chIdx >= 2;
               if (isLockedByTrial) {
                 return (
                   <div className="tc-surface rounded-2xl p-8 text-center space-y-4 border tc-border shadow-sm my-6">
@@ -730,6 +736,10 @@ export function App() {
               <MapsAtlasView maps={examData.maps} />
             )}
 
+            {route === 'videos' && (
+              <VideosView />
+            )}
+
             {route === 'plan' && (
               <PlanView
                 planMarkdown={boot.planMarkdown}
@@ -745,7 +755,7 @@ export function App() {
               <AISettingsView aiConfig={boot.aiConfig} onSave={handleSaveAIConfig} />
             )}
 
-            {route === 'admin' && (
+            {route === 'admin' && profile.role === 'admin' && (
               <AdminCurriculumView
                 exam={activeExam}
                 papers={examData.papers}
@@ -754,6 +764,13 @@ export function App() {
                 onRefresh={refreshExam}
                 onSelectChapter={handleSelectChapter}
               />
+            )}
+            {route === 'admin' && profile.role !== 'admin' && (
+              <div className="tc-surface rounded-2xl p-8 text-center space-y-2 border tc-border my-6">
+                <Lock className="w-7 h-7 mx-auto text-[#c96a08]" />
+                <div className="font-serif font-bold text-lg tc-ink">Admin Access Only</div>
+                <p className="text-xs tc-muted">Only the primary admin (<code className="font-mono">cse.rajanamdeo@gmail.com</code>) or promoted admins can open this panel.</p>
+              </div>
             )}
 
             {route === 'settings' && (
@@ -787,8 +804,10 @@ export function App() {
         onClose={() => setDrawerOpen(false)}
         route={route === 'notfound' ? 'home' : route}
         onNavigate={r => {
-          if (r === 'booklet') setBookletPreselect(undefined);
-          setRoute(r);
+          startTransition(() => {
+            if (r === 'booklet') setBookletPreselect(undefined);
+            setRoute(r);
+          });
         }}
         exams={boot.exams}
         activeExamId={activeExamId}

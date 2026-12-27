@@ -4,7 +4,7 @@ import {
   CreditCard, Download, Flame, Globe2, Plus, Save, Search, Settings, ShieldCheck, Sparkles, Target, Trash2
 } from 'lucide-react';
 import type {
-  AIConfig, AtlasMap, BookItem, ChapterMeta, Exam, GoalPlan, Paper, PaymentRecord, Profile, ProfileState, SyllabusItem
+  AIConfig, AtlasMap, BookItem, ChapterMeta, Exam, GoalPlan, Paper, PaymentRecord, Profile, ProfileState, ReferralCode, SyllabusItem
 } from '../types';
 import { api } from '../services/api';
 import { draftMissingChapter, generatePYQs, RECOMMENDED_MODELS } from '../services/aiService';
@@ -848,7 +848,13 @@ export function AdminCurriculumView({
   onRefresh: () => Promise<void>;
   onSelectChapter: (id: string) => void;
 }) {
-  const [tab, setTab] = useState<'curriculum' | 'users' | 'ai-budget' | 'payments' | 'analytics' | 'goals'>('curriculum');
+  const [tab, setTab] = useState<'curriculum' | 'users' | 'referrals' | 'ai-budget' | 'payments' | 'analytics' | 'goals'>('curriculum');
+  const [referrals, setReferrals] = useState<ReferralCode[]>([]);
+  const [refCodeDraft, setRefCodeDraft] = useState('');
+  const [refDaysDraft, setRefDaysDraft] = useState(7);
+  const [refMaxDraft, setRefMaxDraft] = useState(25);
+  const [refNoteDraft, setRefNoteDraft] = useState('');
+  const [refMsg, setRefMsg] = useState('');
   const [chQuery, setChQuery] = useState('');
   const [chFilter, setChFilter] = useState<'all' | 'custom' | 'unverified' | 'verified'>('all');
   const [verStats, setVerStats] = useState<{
@@ -921,6 +927,10 @@ export function AdminCurriculumView({
   const loadPayments = async () => {
     const res = await api.adminPayments();
     setPayData(res);
+  };
+  const loadReferrals = async () => {
+    const res = await api.adminListReferrals();
+    setReferrals(res.referrals || []);
   };
 
   const filteredChapters = useMemo(() => {
@@ -1044,6 +1054,9 @@ export function AdminCurriculumView({
           <button type="button" onClick={() => { setTab('users'); loadUsers(); }} className={`px-3 py-1.5 rounded-lg ${tab === 'users' ? 'bg-[#0b2545] text-white' : 'tc-muted'}`}>
             Users &amp; Access
           </button>
+          <button type="button" onClick={() => { setTab('referrals'); loadReferrals(); }} className={`px-3 py-1.5 rounded-lg ${tab === 'referrals' ? 'bg-[#0b2545] text-white' : 'tc-muted'}`}>
+            Referrals
+          </button>
           <button type="button" onClick={() => { setTab('ai-budget'); loadBudget(); }} className={`px-3 py-1.5 rounded-lg ${tab === 'ai-budget' ? 'bg-[#0b2545] text-white' : 'tc-muted'}`}>
             AI Budget
           </button>
@@ -1058,7 +1071,78 @@ export function AdminCurriculumView({
           </button>
         </div>
 
-        {tab === 'ai-budget' ? (
+        {tab === 'referrals' ? (
+          <div className="space-y-4">
+            <form
+              onSubmit={async e => {
+                e.preventDefault();
+                try {
+                  await api.adminCreateReferral({
+                    code: refCodeDraft.trim() || undefined,
+                    bonus_days: refDaysDraft,
+                    max_uses: refMaxDraft,
+                    note: refNoteDraft.trim()
+                  });
+                  setRefCodeDraft('');
+                  setRefNoteDraft('');
+                  setRefMsg('Referral code created!');
+                  await loadReferrals();
+                  setTimeout(() => setRefMsg(''), 2500);
+                } catch (err: any) {
+                  setRefMsg(err.message || 'Could not create code.');
+                }
+              }}
+              className="grid sm:grid-cols-4 gap-2.5 p-4 rounded-xl border tc-border tc-surface-alt"
+            >
+              <input value={refCodeDraft} onChange={e => setRefCodeDraft(e.target.value.toUpperCase())} placeholder="Code (blank = auto)" className="px-3 py-2 text-xs font-mono rounded-lg border tc-border tc-surface tc-ink" />
+              <input type="number" min={1} max={365} value={refDaysDraft} onChange={e => setRefDaysDraft(Number(e.target.value))} placeholder="Bonus days" className="px-3 py-2 text-xs rounded-lg border tc-border tc-surface tc-ink" />
+              <input type="number" min={1} max={10000} value={refMaxDraft} onChange={e => setRefMaxDraft(Number(e.target.value))} placeholder="Max uses" className="px-3 py-2 text-xs rounded-lg border tc-border tc-surface tc-ink" />
+              <input value={refNoteDraft} onChange={e => setRefNoteDraft(e.target.value)} placeholder="Note (e.g. Friends beta)" className="px-3 py-2 text-xs rounded-lg border tc-border tc-surface tc-ink" />
+              <div className="sm:col-span-4 flex items-center gap-3">
+                <button type="submit" className="px-4 py-2 rounded-lg bg-[#0A0A0A] text-white text-xs font-bold inline-flex items-center gap-1.5">
+                  <Plus className="w-3.5 h-3.5" /> Create Referral Code
+                </button>
+                {refMsg && <span className="text-xs font-semibold text-emerald-600">{refMsg}</span>}
+              </div>
+            </form>
+            <div className="overflow-x-auto border tc-border rounded-xl">
+              <table className="w-full text-xs border-collapse">
+                <thead>
+                  <tr className="bg-[#0A0A0A] text-white">
+                    <th className="p-2.5 text-left">Code</th>
+                    <th className="p-2.5 text-right">Bonus</th>
+                    <th className="p-2.5 text-right">Used</th>
+                    <th className="p-2.5 text-left">Note</th>
+                    <th className="p-2.5 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y tc-border">
+                  {referrals.length === 0 ? (
+                    <tr><td colSpan={5} className="p-6 text-center tc-muted">No referral codes created yet.</td></tr>
+                  ) : (
+                    referrals.map(r => (
+                      <tr key={r.code} className="tc-surface">
+                        <td className="p-2.5 font-mono font-bold tc-ink">{r.code}</td>
+                        <td className="p-2.5 text-right text-emerald-700 dark:text-emerald-400 font-bold">+{r.bonus_days}d</td>
+                        <td className="p-2.5 text-right tc-soft">{r.used_count} / {r.max_uses}</td>
+                        <td className="p-2.5 tc-muted">{r.note || '—'}</td>
+                        <td className="p-2.5 text-right">
+                          <button
+                            type="button"
+                            onClick={async () => { await api.adminDeleteReferral(r.code); loadReferrals(); }}
+                            className="p-1 rounded border border-red-300 text-red-600"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : tab === 'ai-budget' ? (
           <div className="space-y-4">
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
               <div className="p-4 rounded-xl border tc-border tc-surface-alt">

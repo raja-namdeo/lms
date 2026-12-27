@@ -1,8 +1,10 @@
 # Toppercompass — Detailed Setup & Go-Live TODO
 
 > Deployed URLs:
-> - **Frontend (Vercel):** https://lms-chi-three.vercel.app/
+> - **Custom Domain (Hostinger → Vercel):** https://toppercompass.com
+> - **Frontend (Vercel Preview):** https://lms-chi-three.vercel.app/
 > - **Backend (Render):** https://toppercompass-lms.onrender.com
+> - **Primary Admin:** `cse.rajanamdeo@gmail.com`
 
 ---
 
@@ -59,13 +61,12 @@
 - [x] **₹1 Checkout Verification Pass** (`test-1rs`) added to Razorpay plans so you can test live ₹1 payments end-to-end.
 - [ ] Run one ₹1 checkout on live Render/Vercel and confirm it shows under **Admin Console → Payments**.
 
-## 5. SEO & Google Search Console Indexing
-- [x] Canonical URL updated to `https://lms-chi-three.vercel.app/` in `index.html`, `public/robots.txt`, and `public/sitemap.xml`.
-- [x] OpenGraph, Twitter Card, and JSON-LD `EducationalOrganization` schema added.
-
-below one will do later with actual domain
-- [ ] Submit `https://lms-chi-three.vercel.app/sitemap.xml` inside [Google Search Console](https://search.google.com/search-console) after domain verification.
-- [ ] Test link previews using LinkedIn Post Inspector / Facebook Sharing Debugger / WhatsApp.
+## 5. Hostinger Domain (`toppercompass.com`) & SEO Setup
+- [x] Canonical URL, `robots.txt`, `sitemap.xml`, OpenGraph, Twitter Card & JSON-LD updated to `https://toppercompass.com/`.
+- [ ] In **Vercel → Project → Settings → Domains**, add `toppercompass.com` and `www.toppercompass.com`.
+- [ ] In **Hostinger DNS Zone**, add the A record (`@` → `76.76.21.21`) and CNAME (`www` → `cname.vercel-dns.com`) shown by Vercel.
+- [ ] In **Google Cloud Console → OAuth**, add `https://toppercompass.com` and `https://www.toppercompass.com` to **Authorized JavaScript origins**.
+- [ ] Submit `https://toppercompass.com/sitemap.xml` inside [Google Search Console](https://search.google.com/search-console) after DNS propagation.
 
 ## 6. Reference Notes Cross-Verification
 - [ ] Copy or move your external PDF/notes folder into `lms/reference-notes/` (sandboxed runs cannot read arbitrary folders outside `study-lms-kit (1)`), then run a coverage audit to fill any remaining UPSC GS or Optional topics.

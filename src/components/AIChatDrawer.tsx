@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { marked } from 'marked';
 import { Bot, Check, Copy, Map as MapIcon, Maximize2, Minimize2, Send, Sparkles, Trash2, X } from 'lucide-react';
 import { api } from '../services/api';
+import { RECOMMENDED_MODELS } from '../services/aiService';
 
 interface Msg {
   role: 'user' | 'assistant';
@@ -90,6 +91,7 @@ export function AIChatDrawer({ open, onClose, chapterTitle, chapterContext }: Pr
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [fullScreen, setFullScreen] = useState(false);
+  const [selectedModel, setSelectedModel] = useState('google/gemini-2.0-flash-lite-001');
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
 
@@ -116,7 +118,8 @@ export function AIChatDrawer({ open, onClose, chapterTitle, chapterContext }: Pr
         q,
         chapterTitle,
         chapterContext,
-        next.map(m => ({ role: m.role, content: m.content }))
+        next.map(m => ({ role: m.role, content: m.content })),
+        selectedModel
       );
       setMessages(m => [
         ...m,
@@ -146,19 +149,31 @@ export function AIChatDrawer({ open, onClose, chapterTitle, chapterContext }: Pr
 
   return (
     <div className={boxCls}>
-      <div className="px-4 py-3 bg-[#0b2545] text-white flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-full bg-amber-400/20 border border-amber-300/40 flex items-center justify-center shrink-0">
+      <div className="px-3.5 py-2.5 bg-[#0A0A0A] text-white flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center shrink-0">
             <Bot className="w-4 h-4 text-amber-300" />
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-bold truncate">Toppercompass AI Mentor</div>
-            <div className="text-[10px] text-white/75 truncate">
-              {chapterTitle ? `Reading: ${chapterTitle}` : 'UPSC · MPPSC · RRB Mentor'}
+            <div className="text-xs font-bold truncate">AI Mentor</div>
+            <div className="text-[10px] text-white/70 truncate">
+              {chapterTitle || 'UPSC · MPPSC · RRB'}
             </div>
           </div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
+          <select
+            value={selectedModel}
+            onChange={e => setSelectedModel(e.target.value)}
+            aria-label="Choose AI model"
+            className="max-w-[128px] px-1.5 py-1 rounded-md bg-white/10 border border-white/20 text-[10px] text-white outline-none"
+          >
+            {RECOMMENDED_MODELS.map(m => (
+              <option key={m.id} value={m.id} className="text-slate-900">
+                {m.label.split(' (')[0]}
+              </option>
+            ))}
+          </select>
           {messages.length > 0 && (
             <button
               type="button"

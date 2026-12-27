@@ -1,6 +1,6 @@
 import type {
   AccessState, AIConfig, AtlasMap, AuthState, BookItem, Chapter, ChapterMeta, ContentBlock,
-  Exam, MainsPYQ, ModelAnswer, Paper, PaymentPlan, PaymentRecord, PrelimsPYQ, Profile, ProfileState, SyllabusItem, UserHighlight, UserNote
+  Exam, MainsPYQ, ModelAnswer, Paper, PaymentPlan, PaymentRecord, PrelimsPYQ, Profile, ProfileState, ReferralCode, SyllabusItem, UserHighlight, UserNote
 } from '../types';
 
 async function req<T>(url: string, options: RequestInit = {}): Promise<T> {
@@ -255,8 +255,18 @@ export const api = {
     req<{ activeProfile: Profile }>('/api/auth/default-login', { method: 'POST', body: JSON.stringify({ role }) }),
   googleLogin: (credential: string) =>
     req<{ activeProfile: Profile; needsOnboarding?: boolean }>('/api/auth/google', { method: 'POST', body: JSON.stringify({ credential }) }),
-  completeOnboarding: (payload: { name: string; exam_id: string; target_date: string; daily_goal_min: number; optional_subject?: string }) =>
+  completeOnboarding: (payload: { name: string; exam_id: string; target_date: string; daily_goal_min: number; optional_subject?: string; referral_code?: string }) =>
     req<{ profile: Profile }>('/api/auth/onboarding', { method: 'POST', body: JSON.stringify(payload) }),
+  redeemReferral: (code: string, profileId?: string) =>
+    req<{ ok: boolean; bonusDays: number; trialEndsAt: number; code: string }>('/api/referrals/redeem', {
+      method: 'POST',
+      body: JSON.stringify({ code, profileId })
+    }),
+  adminListReferrals: () => req<{ referrals: ReferralCode[] }>('/api/admin/referrals'),
+  adminCreateReferral: (payload: { code?: string; bonus_days: number; max_uses: number; note?: string }) =>
+    req<{ referral: ReferralCode }>('/api/admin/referrals', { method: 'POST', body: JSON.stringify(payload) }),
+  adminDeleteReferral: (code: string) =>
+    req<{ ok: boolean }>(`/api/admin/referrals/${encodeURIComponent(code)}`, { method: 'DELETE' }),
   logout: () => req<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),
 
   // Admin-only human verification toggle
@@ -276,10 +286,10 @@ export const api = {
     req<{ ok: boolean }>(`/api/highlights/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
   // Smart AI endpoints
-  aiChat: (message: string, chapterTitle: string, chapterContext: string, history: Array<{ role: string; content: string }>) =>
+  aiChat: (message: string, chapterTitle: string, chapterContext: string, history: Array<{ role: string; content: string }>, model = '') =>
     req<{ reply: string; provider: string }>('/api/ai/chat', {
       method: 'POST',
-      body: JSON.stringify({ message, chapterTitle, chapterContext, history })
+      body: JSON.stringify({ message, chapterTitle, chapterContext, history, model })
     }),
   aiEvaluateMains: (question: string, outline: string, examTitle: string) =>
     req<{ evaluation: string; provider: string }>('/api/ai/evaluate-mains', {

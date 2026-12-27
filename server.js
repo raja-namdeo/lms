@@ -26,12 +26,16 @@ loadEnv();
 const SESSION_SECRET = process.env.SESSION_SECRET || 'toppercompass-dev-secret-please-change';
 const SESSION_MAX_AGE = Number(process.env.SESSION_MAX_AGE_SEC || 604800); // 7 days = 604800 seconds
 const ENABLE_DEFAULT_LOGIN = String(process.env.ENABLE_DEFAULT_LOGIN ?? 'true').toLowerCase() === 'true';
-const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
-const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || '';
-const RAZORPAY_KEY_ID = process.env.RAZORPAY_KEY_ID || '';
-const RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET || '';
-const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+const GOOGLE_CLIENT_ID = String(process.env.GOOGLE_CLIENT_ID || '').trim().replace(/^['"]|['"]$/g, '');
+const GOOGLE_CLIENT_SECRET = String(process.env.GOOGLE_CLIENT_SECRET || '').trim().replace(/^['"]|['"]$/g, '');
+const RAZORPAY_KEY_ID = String(process.env.RAZORPAY_KEY_ID || '').trim().replace(/^['"]|['"]$/g, '');
+const RAZORPAY_KEY_SECRET = String(process.env.RAZORPAY_KEY_SECRET || '').trim().replace(/^['"]|['"]$/g, '');
+const PRIMARY_ADMIN_EMAIL = 'cse.rajanamdeo@gmail.com';
+const envAdmins = (process.env.ADMIN_EMAILS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+const ADMIN_EMAILS = [...new Set([PRIMARY_ADMIN_EMAIL, ...envAdmins])];
 const ALLOWED_ORIGINS = new Set([
+  'https://toppercompass.com',
+  'https://www.toppercompass.com',
   'https://lms-chi-three.vercel.app',
   'https://toppercompass-lms.onrender.com',
   'http://localhost:5173',
@@ -90,7 +94,7 @@ const PAYMENT_PLANS = [
 function corsHeaders(req) {
   const origin = req.headers.origin || '';
   if (!origin) return {};
-  if (ALLOWED_ORIGINS.has(origin) || /\.vercel\.app$/i.test(origin)) {
+  if (ALLOWED_ORIGINS.has(origin) || /\.vercel\.app$/i.test(origin) || /^https:\/\/([a-z0-9-]+\.)?toppercompass\.com$/i.test(origin)) {
     return {
       'Access-Control-Allow-Origin': origin,
       'Access-Control-Allow-Credentials': 'true',
@@ -283,41 +287,70 @@ function isAuthErrorMsg(msg) {
   return /missing authentication header|unauthorized|invalid.*api.?key|no cookie auth|401/i.test(String(msg || ''));
 }
 
-async function callConfiguredAI(messages, { useReasoning = false, temperature = 0.35 } = {}) {
+const DEPRECATED_MODELS = new Set(['deepseek/deepseek-r1', 'deepseek/deepseek-r1:free', 'deepseek/deepseek-chat-v3-0324:free']);
+const FALLBACK_MODELS = [
+  'deepseek/deepseek-chat',
+  'google/gemini-2.0-flash-lite-001',
+  'openai/gpt-4o-mini',
+  'meta-llama/llama-3.3-70b-instruct',
+  'qwen/qwen-2.5-72b-instruct'
+];
+
+function normalizeModelId(m) {
+  const clean = String(m || '').trim();
+  if (!clean || DEPRECATED_MODELS.has(clean)) return 'deepseek/deepseek-chat';
+  return clean;
+}
+
+function isModelUnavailableMsg(msg) {
+  return /no longer available|no provider serves|model.*not found|not a valid model|404/i.test(String(msg || ''));
+}
+
+async function callConfiguredAI(messages, { useReasoning = false, temperature = 0.35, modelOverride = '' } = {}) {
   const cfg = getSetting('ai_config', {});
   const orKeys = getCandidateOpenRouterKeys(cfg);
   const openaiKey = extractValidKey(process.env.OPENAI_API_KEY, /^sk-[a-zA-Z0-9_-]{20,}$/);
   const geminiKey = extractValidKey(process.env.GEMINI_API_KEY, /^AIza[a-zA-Z0-9_-]{20,}$/);
-  const model = useReasoning
-    ? (cfg.reasoningModel || 'deepseek/deepseek-r1')
-    : (cfg.model || process.env.DEFAULT_AI_MODEL || 'deepseek/deepseek-chat');
+  const preferredModel = normalizeModelId(
+    modelOverride || (useReasoning
+      ? (cfg.reasoningModel || 'deepseek/deepseek-chat')
+      : (cfg.model || process.env.DEFAULT_AI_MODEL || 'deepseek/deepseek-chat'))
+  );
+  const modelsToTry = [preferredModel, ...FALLBACK_MODELS.filter(m => m !== preferredModel)];
   const endpoint = String(cfg.endpoint || 'https://openrouter.ai/api/v1/chat/completions').trim()
     || 'https://openrouter.ai/api/v1/chat/completions';
 
   for (const orKey of orKeys) {
-    try {
-      const r = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${orKey}`,
-          'HTTP-Referer': process.env.FRONTEND_URL || 'https://lms-chi-three.vercel.app',
-          'X-Title': 'Toppercompass LMS'
-        },
-        body: JSON.stringify({ model, temperature, messages })
-      });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) {
-        const errMsg = j.error?.message || `OpenRouter HTTP ${r.status}`;
-        if (isAuthErrorMsg(errMsg)) {
-          console.warn(`[AI] Skipping invalid/rejected OpenRouter key (${maskKey(orKey)}): ${errMsg}`);
-          continue;
+    for (const model of modelsToTry) {
+      try {
+        const r = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${orKey}`,
+            'HTTP-Referer': process.env.FRONTEND_URL || 'https://lms-chi-three.vercel.app',
+            'X-Title': 'Toppercompass LMS'
+          },
+          body: JSON.stringify({ model, temperature, messages })
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          const errMsg = j.error?.message || `OpenRouter HTTP ${r.status}`;
+          if (isAuthErrorMsg(errMsg)) {
+            console.warn(`[AI] Skipping invalid/rejected OpenRouter key (${maskKey(orKey)}): ${errMsg}`);
+            break; // try next key
+          }
+          if (isModelUnavailableMsg(errMsg)) {
+            console.warn(`[AI] Model ${model} unavailable on OpenRouter; trying fallback…`);
+            continue; // try next model
+          }
+          throw new Error(errMsg);
         }
-        throw new Error(errMsg);
+        return { text: j.choices?.[0]?.message?.content || '', provider: `OpenRouter (${model})` };
+      } catch (e) {
+        console.warn(`[AI] OpenRouter (${model}) fallback:`, e.message);
+        break;
       }
-      return { text: j.choices?.[0]?.message?.content || '', provider: `OpenRouter (${model})` };
-    } catch (e) {
-      console.warn('[AI] OpenRouter fallback:', e.message);
     }
   }
 
@@ -362,6 +395,17 @@ function handleApi(req, res, urlObj) {
 
   return (async () => {
     const sess = readSession(req);
+    const activeSessProf = sess?.pid ? db.prepare('SELECT id, role, email, is_suspended FROM profiles WHERE id = ?').get(sess.pid) : null;
+    const isAdminActor = () => {
+      if (!activeSessProf) return false;
+      const email = String(activeSessProf.email || '').toLowerCase();
+      return activeSessProf.role === 'admin' || email === PRIMARY_ADMIN_EMAIL;
+    };
+
+    // Strict permission guard: Admin endpoints require authenticated Admin
+    if (p.startsWith('/api/admin/') && !isAdminActor()) {
+      return send(res, 403, { error: `Admin permission required. Only ${PRIMARY_ADMIN_EMAIL} or promoted admins may access this.` });
+    }
 
     // ---- AUTH ENDPOINTS (7-day HTTP-only cookie) ----
     if (p === '/api/auth/me' && method === 'GET') {
@@ -452,8 +496,18 @@ function handleApi(req, res, urlObj) {
       const nextDate = String(b.target_date || prof.target_date || '2027-05-23');
       const nextGoal = Math.max(15, Math.min(720, Number(b.daily_goal_min) || 120));
       const nextPrefs = { ...parseJson(prof.prefs_json, {}), optional_subject: String(b.optional_subject || '') };
-      db.prepare('UPDATE profiles SET name = ?, exam_id = ?, target_date = ?, daily_goal_min = ?, onboarded = 1, prefs_json = ? WHERE id = ?')
-        .run(nextName, nextExam, nextDate, nextGoal, JSON.stringify(nextPrefs), prof.id);
+      let nextTrial = Number(prof.trial_ends_at) || (Date.now() + 7 * 864e5);
+      let refUsed = prof.referred_by || '';
+      if (!refUsed && b.referral_code) {
+        const ref = db.prepare('SELECT * FROM referrals WHERE upper(code) = ? AND is_active = 1').get(String(b.referral_code).trim().toUpperCase());
+        if (ref && ref.used_count < ref.max_uses) {
+          nextTrial = Math.max(Date.now(), nextTrial) + Number(ref.bonus_days || 7) * 864e5;
+          refUsed = ref.code;
+          db.prepare('UPDATE referrals SET used_count = used_count + 1 WHERE code = ?').run(ref.code);
+        }
+      }
+      db.prepare('UPDATE profiles SET name = ?, exam_id = ?, target_date = ?, daily_goal_min = ?, onboarded = 1, trial_ends_at = ?, referred_by = ?, prefs_json = ? WHERE id = ?')
+        .run(nextName, nextExam, nextDate, nextGoal, nextTrial, refUsed, JSON.stringify(nextPrefs), prof.id);
       const updated = formatProfile(db.prepare('SELECT * FROM profiles WHERE id = ?').get(prof.id));
       return send(res, 200, { profile: updated });
     }
@@ -648,7 +702,8 @@ function handleApi(req, res, urlObj) {
       if (!prof) return send(res, 404, { error: 'Profile not found.' });
       const b = await readBody(req);
       const nextName = b.name !== undefined ? String(b.name).trim() : prof.name;
-      const nextRole = b.role === 'admin' || b.role === 'learner' ? b.role : prof.role;
+      // Only Admins can change roles; prevent learners from self-promoting!
+      const nextRole = isAdminActor() && (b.role === 'admin' || b.role === 'learner') ? b.role : prof.role;
       const nextGoal = b.daily_goal_min !== undefined ? Math.max(15, Number(b.daily_goal_min) || 120) : prof.daily_goal_min;
       const nextExam = b.exam_id !== undefined ? String(b.exam_id) : prof.exam_id;
       const nextDate = b.target_date !== undefined ? String(b.target_date) : prof.target_date;
@@ -755,8 +810,9 @@ function handleApi(req, res, urlObj) {
       return send(res, 200, { results: rows });
     }
 
-    // ---- CHAPTERS CRUD ----
+    // ---- CHAPTERS CRUD (Admin-Only Writes!) ----
     if (p === '/api/chapters' && method === 'POST') {
+      if (!isAdminActor()) return send(res, 403, { error: 'Only Admin can create chapters.' });
       const b = await readBody(req);
       const examId = b.exam_id || 'upsc-cse';
       const paperId = b.paper_id || 'upsc:GS 1';
@@ -778,6 +834,7 @@ function handleApi(req, res, urlObj) {
     }
 
     if (p === '/api/chapters/reorder' && method === 'POST') {
+      if (!isAdminActor()) return send(res, 403, { error: 'Only Admin can reorder chapters.' });
       const { updates = [] } = await readBody(req);
       const stmt = db.prepare('UPDATE chapters SET order_index = ?, unit_order = COALESCE(?, unit_order), unit = COALESCE(?, unit), updated_at = ? WHERE id = ?');
       const now = Date.now();
@@ -791,6 +848,7 @@ function handleApi(req, res, urlObj) {
 
     const chBlocksMatch = p.match(/^\/api\/chapters\/([^/]+)\/blocks$/);
     if (chBlocksMatch && method === 'PUT') {
+      if (!isAdminActor()) return send(res, 403, { error: 'Only Admin can edit chapter content.' });
       const chId = decodeURIComponent(chBlocksMatch[1]);
       const { blocks = [] } = await readBody(req);
       const now = Date.now();
@@ -860,6 +918,7 @@ function handleApi(req, res, urlObj) {
       return send(res, 200, { chapter: ch, related: { prelims, mains } });
     }
     if (chMatch && method === 'PATCH') {
+      if (!isAdminActor()) return send(res, 403, { error: 'Only Admin can modify chapters.' });
       const id = decodeURIComponent(chMatch[1]);
       const cur = db.prepare('SELECT * FROM chapters WHERE id = ?').get(id);
       if (!cur) return send(res, 404, { error: 'Chapter not found' });
@@ -869,6 +928,7 @@ function handleApi(req, res, urlObj) {
       return send(res, 200, { chapter: getChapterWithBlocks(id) });
     }
     if (chMatch && method === 'DELETE') {
+      if (!isAdminActor()) return send(res, 403, { error: 'Only Admin can delete chapters.' });
       db.prepare('DELETE FROM chapters WHERE id = ?').run(decodeURIComponent(chMatch[1]));
       return send(res, 200, { ok: true });
     }
@@ -967,6 +1027,47 @@ function handleApi(req, res, urlObj) {
       return send(res, 201, { ok: true });
     }
 
+    // ---- REFERRAL CODE REDEEM (Any logged-in learner) ----
+    if (p === '/api/referrals/redeem' && method === 'POST') {
+      const { code = '', profileId } = await readBody(req);
+      const normCode = String(code || '').trim().toUpperCase();
+      if (!normCode) return send(res, 400, { error: 'Enter a referral code.' });
+      const ref = db.prepare('SELECT * FROM referrals WHERE upper(code) = ? AND is_active = 1').get(normCode);
+      if (!ref) return send(res, 404, { error: 'Invalid or inactive referral code.' });
+      if (ref.used_count >= ref.max_uses) return send(res, 400, { error: 'This referral code has reached its usage limit.' });
+      const pid = sess?.pid || profileId;
+      const prof = db.prepare('SELECT * FROM profiles WHERE id = ?').get(pid);
+      if (!prof) return send(res, 404, { error: 'Profile not found.' });
+      if (prof.referred_by) return send(res, 400, { error: `Referral code "${prof.referred_by}" already applied.` });
+      const base = Math.max(Date.now(), Number(prof.trial_ends_at) || 0);
+      const nextTrialEnd = base + Number(ref.bonus_days || 7) * 864e5;
+      db.prepare('UPDATE profiles SET trial_ends_at = ?, referred_by = ? WHERE id = ?').run(nextTrialEnd, ref.code, prof.id);
+      db.prepare('UPDATE referrals SET used_count = used_count + 1 WHERE code = ?').run(ref.code);
+      return send(res, 200, { ok: true, bonusDays: ref.bonus_days, trialEndsAt: nextTrialEnd, code: ref.code });
+    }
+
+    if (p === '/api/admin/referrals' && method === 'GET') {
+      const list = db.prepare('SELECT * FROM referrals ORDER BY created_at DESC').all();
+      return send(res, 200, { referrals: list });
+    }
+
+    if (p === '/api/admin/referrals' && method === 'POST') {
+      const b = await readBody(req);
+      const code = String(b.code || `TC-${crypto.randomBytes(3).toString('hex').toUpperCase()}`).trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+      if (code.length < 4) return send(res, 400, { error: 'Code must be at least 4 characters.' });
+      const bonusDays = Math.max(1, Math.min(365, Number(b.bonus_days) || 7));
+      const maxUses = Math.max(1, Math.min(10000, Number(b.max_uses) || 25));
+      db.prepare('INSERT INTO referrals (code, created_by, bonus_days, max_uses, used_count, is_active, note, created_at) VALUES (?, ?, ?, ?, 0, 1, ?, ?)')
+        .run(code, sess?.pid || '', bonusDays, maxUses, String(b.note || ''), Date.now());
+      return send(res, 201, { referral: db.prepare('SELECT * FROM referrals WHERE code = ?').get(code) });
+    }
+
+    const refDelMatch = p.match(/^\/api\/admin\/referrals\/([^/]+)$/);
+    if (refDelMatch && method === 'DELETE') {
+      db.prepare('DELETE FROM referrals WHERE code = ?').run(decodeURIComponent(refDelMatch[1]).toUpperCase());
+      return send(res, 200, { ok: true });
+    }
+
     // ---- ADMIN EXPORT, VERIFICATION AUDIT, PAYMENTS, AI BUDGET & USER MANAGEMENT ----
     if (p === '/api/admin/users' && method === 'GET') {
       const list = db.prepare(`
@@ -1055,12 +1156,14 @@ function handleApi(req, res, urlObj) {
 
     // ---- AI SETTINGS & SMART ENDPOINTS ----
     if (p === '/api/settings/ai' && method === 'GET') {
-      const cfg = getSetting('ai_config', { provider: 'openrouter', endpoint: 'https://openrouter.ai/api/v1/chat/completions', apiKey: '', model: 'deepseek/deepseek-chat', reasoningModel: 'deepseek/deepseek-r1', temperature: 0.35 });
+      const cfg = getSetting('ai_config', { provider: 'openrouter', endpoint: 'https://openrouter.ai/api/v1/chat/completions', apiKey: '', model: 'deepseek/deepseek-chat', reasoningModel: 'deepseek/deepseek-chat', temperature: 0.35 });
       const envKey = extractValidKey(process.env.OPENROUTER_API_KEY, /^sk-/i);
       const dbKey = extractValidKey(cfg.apiKey, /^sk-/i);
       const dbKeyMalformed = Boolean(String(cfg.apiKey || '').trim()) && !/^sk-/i.test(String(cfg.apiKey || '').trim());
       return send(res, 200, {
         ...cfg,
+        model: normalizeModelId(cfg.model),
+        reasoningModel: normalizeModelId(cfg.reasoningModel),
         apiKey: '', // never expose raw key to client JS
         hasValidKey: Boolean(dbKey || envKey || process.env.OPENAI_API_KEY || process.env.GEMINI_API_KEY),
         keyPreview: maskKey(dbKey || envKey),
@@ -1077,8 +1180,8 @@ function handleApi(req, res, urlObj) {
         provider: 'openrouter',
         endpoint: String(b.endpoint || 'https://openrouter.ai/api/v1/chat/completions').trim(),
         apiKey: nextKey,
-        model: String(b.model || 'deepseek/deepseek-chat').trim(),
-        reasoningModel: String(b.reasoningModel || 'deepseek/deepseek-r1').trim(),
+        model: normalizeModelId(b.model || 'deepseek/deepseek-chat'),
+        reasoningModel: normalizeModelId(b.reasoningModel || 'deepseek/deepseek-chat'),
         temperature: Math.min(1, Math.max(0, Number(b.temperature ?? 0.35)))
       };
       setSetting('ai_config', next);
@@ -1116,13 +1219,13 @@ function handleApi(req, res, urlObj) {
     if (p === '/api/ai/chat' && method === 'POST') {
       const budget = checkAIBudget();
       if (!budget.allowed) return send(res, 429, { error: budget.reason });
-      const { message = '', chapterContext = '', chapterTitle = '', history = [] } = await readBody(req);
+      const { message = '', chapterContext = '', chapterTitle = '', history = [], model = '' } = await readBody(req);
       const wantsMap = /\b(map|flowchart|diagram|mind ?map|visual|flow)\b/i.test(String(message));
-      const sys = `You are Toppercompass AI, a concise, authoritative mentor for top 0.1% UPSC CSE, MPPSC & RRB rankers. Ground answers strictly in standard Indian constitutional, historical, and scientific facts.
-When explaining complex topics, use crisp **Markdown tables**, **Prelims Trap boxes**, and **structured headings**.
-When the user asks for a **concept map / flowchart / diagram / mind map**, include a fenced block tagged \`\`\`tc-flow with 4-6 concise nodes separated by \` -> \` (e.g. \`Cause -> Mechanism -> India Impact -> Policy Response -> Way Forward\`) OR if they ask for an **India / strategic map**, include a clean \`\`\`svg fenced SVG diagram (viewBox="0 0 600 320").${chapterTitle ? `\n\nActive chapter: "${chapterTitle}".\nContext excerpt:\n${String(chapterContext).slice(0, 4500)}` : ''}`;
+      const sys = `You are Toppercompass AI, a crisp mentor for UPSC CSE, MPPSC & RRB rankers. Be concise, factual, and exam-focused — no fluff.
+Use **Markdown tables**, **bullet takeaways**, and **Prelims traps** where helpful.
+When asked for a **concept map / flowchart / diagram**, include a \`\`\`tc-flow block with 4-6 concise nodes separated by \` -> \` OR an inline \`\`\`svg diagram (viewBox="0 0 600 320").${chapterTitle ? `\n\nActive chapter: "${chapterTitle}".\nContext excerpt:\n${String(chapterContext).slice(0, 4500)}` : ''}`;
       const msgs = [{ role: 'system', content: sys }, ...history.slice(-6), { role: 'user', content: String(message) }];
-      const resAi = await callConfiguredAI(msgs);
+      const resAi = await callConfiguredAI(msgs, { modelOverride: String(model || '') });
       if (resAi) {
         logAIUsage(sess?.pid, 'ai_chat', resAi.provider, message, resAi.text);
         return send(res, 200, { reply: resAi.text, provider: resAi.provider });

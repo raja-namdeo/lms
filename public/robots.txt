@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://lms-chi-three.vercel.app/sitemap.xml
+Sitemap: https://toppercompass.com/sitemap.xml

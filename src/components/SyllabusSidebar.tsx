@@ -18,7 +18,7 @@ interface Props {
   profileState: ProfileState;
 }
 
-export function SyllabusSidebar({
+export const SyllabusSidebar = React.memo(function SyllabusSidebar({
   open,
   onCloseMobile,
   exams,
@@ -306,4 +306,4 @@ export function SyllabusSidebar({
       </aside>
     </>
   );
-}
+});
