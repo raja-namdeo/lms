@@ -617,7 +617,7 @@ export function MapsAtlasView({ maps }: { maps: AtlasMap[] }) {
         </div>
 
         {idx >= 0 && maps[idx] ? (
-          <div className="bg-white border tc-border rounded-xl p-3 sm:p-4 overflow-x-auto [&_svg]:w-full [&_svg]:h-auto [&_figure]:m-0 [&_figcaption]:text-xs [&_figcaption]:text-slate-600 [&_figcaption]:mt-2 [&_figcaption]:text-center">
+          <div className="bg-[#f4f2ec] dark:bg-[#1d212b] border tc-border rounded-xl p-3 sm:p-4 overflow-x-auto [&_svg]:w-full [&_svg]:h-auto [&_figure]:m-0 [&_figcaption]:text-xs [&_figcaption]:tc-muted [&_figcaption]:mt-2 [&_figcaption]:text-center">
             <div dangerouslySetInnerHTML={{ __html: maps[idx].svg_html }} />
           </div>
         ) : (

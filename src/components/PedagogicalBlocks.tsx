@@ -327,7 +327,7 @@ export function TempleArchitectureDiagram() {
       <div className="px-4 py-2.5 border-b tc-border tc-surface-alt text-xs font-extrabold uppercase tracking-wider text-[#0b2545] dark:text-amber-400">
         Visual Diagram: Nagara (North) vs Dravida (South) Temple Architecture
       </div>
-      <div className="p-4 bg-white overflow-x-auto">
+      <div className="p-4 bg-[#f4f2ec] dark:bg-[#1d212b] overflow-x-auto">
         <svg viewBox="0 0 760 270" className="w-full h-auto" role="img" aria-label="Nagara vs Dravida temple architecture diagram">
           {/* NAGARA */}
           <text x="180" y="24" textAnchor="middle" fontSize="13" fontWeight="700" fill="#0b2545">NAGARA STYLE (North India)</text>

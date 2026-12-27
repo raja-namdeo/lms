@@ -17,7 +17,7 @@ const Frame: React.FC<{ title: string; badge?: string; caption: string; children
         {badge}
       </span>
     </div>
-    <div className="p-3 sm:p-4 bg-white overflow-x-auto [&_svg]:w-full [&_svg]:h-auto [&_figure]:m-0 [&_figure]:p-0 [&_figure]:border-0 [&_figcaption]:hidden">
+    <div className="p-3 sm:p-4 bg-[#f4f2ec] dark:bg-[#1d212b] overflow-x-auto [&_svg]:w-full [&_svg]:h-auto [&_figure]:m-0 [&_figure]:p-0 [&_figure]:border-0 [&_figcaption]:hidden">
       {children}
     </div>
     <figcaption className="px-4 py-2 border-t tc-border tc-surface-alt text-[11px] tc-muted text-center">
@@ -38,34 +38,33 @@ export function RealAtlasEmbed({ map, title, caption, extra }: { map: AtlasMap; 
 
 // Strategic Comparison Overlay Table paired with the REAL Indian Ocean SVG map (map:6)
 const StringOfPearlsLegend = () => (
-  <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-slate-800 border-t border-slate-200 pt-3">
-    <div className="p-2.5 rounded-lg bg-red-50 border border-red-200">
-      <div className="font-extrabold text-red-800 uppercase tracking-wider text-[10px] mb-1">String of Pearls (China)</div>
-      <p className="leading-snug">Gwadar (Pakistan) · Hambantota (Sri Lanka) · Kyaukphyu (Myanmar) · Chittagong (Bangladesh) · Djibouti Base (2017)</p>
+  <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] tc-ink border-t tc-border pt-3">
+    <div className="p-2.5 rounded-lg bg-red-50 dark:bg-red-950/35 border border-red-200 dark:border-red-900/60">
+      <div className="font-extrabold text-red-800 dark:text-red-300 uppercase tracking-wider text-[10px] mb-1">String of Pearls (China)</div>
+      <p className="leading-snug tc-soft">Gwadar · Hambantota · Kyaukphyu · Chittagong · Djibouti (2017)</p>
     </div>
-    <div className="p-2.5 rounded-lg bg-blue-50 border border-blue-200">
-      <div className="font-extrabold text-[#0b2545] uppercase tracking-wider text-[10px] mb-1">Necklace of Diamonds (India)</div>
-      <p className="leading-snug">Chabahar (Iran) · Duqm (Oman) · Agalega (Mauritius) · Sittwe/Kaladan (Myanmar) · Sabang (Indonesia) · Changi (Singapore)</p>
+    <div className="p-2.5 rounded-lg bg-blue-50 dark:bg-blue-950/35 border border-blue-200 dark:border-blue-900/60">
+      <div className="font-extrabold text-[#0b2545] dark:text-blue-300 uppercase tracking-wider text-[10px] mb-1">Necklace of Diamonds (India)</div>
+      <p className="leading-snug tc-soft">Chabahar · Duqm · Agalega · Sittwe · Sabang · Changi</p>
     </div>
   </div>
 );
 
-// Guarding Forces Strip paired with real India Mountains/Borders map (map:2)
 const BorderForcesStrip = () => (
-  <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10.5px] text-slate-800 border-t border-slate-200 pt-3">
+  <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10.5px] tc-ink border-t tc-border pt-3">
     {[
-      ['Bangladesh · 4,096 km', 'BSF (Longest Border)'],
-      ['China (LAC) · 3,488 km', 'ITBP + Indian Army'],
-      ['Pakistan · 3,323 km', 'BSF (IB + LoC w/ Army)'],
-      ['Nepal/Bhutan · 2,450 km', 'SSB (Open Border)'],
-      ['Myanmar · 1,643 km', 'Assam Rifles (FMR)'],
-      ['Coastline · 7,516.6 km', 'Navy · Coast Guard · Marine'],
-      ['LWE Red Corridor', 'CRPF / CoBRA + Dev.'],
-      ['Smart Security', 'CIBMS · NATGRID · MAC']
+      ['Bangladesh · 4,096 km', 'BSF'],
+      ['China (LAC) · 3,488 km', 'ITBP + Army'],
+      ['Pakistan · 3,323 km', 'BSF + Army'],
+      ['Nepal/Bhutan · 2,450 km', 'SSB'],
+      ['Myanmar · 1,643 km', 'Assam Rifles'],
+      ['Coastline · 7,516.6 km', 'Navy · Coast Guard'],
+      ['LWE Corridor', 'CRPF / CoBRA'],
+      ['Smart Border', 'CIBMS · NATGRID']
     ].map(([k, v]) => (
-      <div key={k} className="p-2 rounded-lg bg-slate-50 border border-slate-200">
-        <div className="font-bold text-[#0b2545] leading-tight">{k}</div>
-        <div className="text-slate-600 mt-0.5">{v}</div>
+      <div key={k} className="p-2 rounded-lg tc-surface-alt border tc-border">
+        <div className="font-bold tc-ink leading-tight">{k}</div>
+        <div className="tc-muted mt-0.5">{v}</div>
       </div>
     ))}
   </div>
@@ -289,62 +288,53 @@ function SubjectVisualPlate({ chapter }: { chapter: Chapter }) {
   );
 }
 
-// Smart YouTube Course Lecture Module (real embedded video for verified IDs + targeted lecture launcher)
-export function ChapterVideoModule({ chapter, isAdmin }: { chapter: Chapter; isAdmin?: boolean }) {
-  // Skip if chapter already contains an explicit user/admin video block
+// Direct YouTube Embed ONLY when a verified official non-coaching video matches (no search box / filler!)
+export function ChapterVideoModule({ chapter }: { chapter: Chapter; isAdmin?: boolean }) {
   if (chapter.blocks.some(b => b.block_type === 'video')) return null;
   const hay = `${chapter.title} ${chapter.subject}`.toLowerCase();
-  const isIVC = /indus valley|harappa/.test(hay);
-  const query = encodeURIComponent(`${chapter.title} ${chapter.subject} NCERT UPSC lecture`);
-  const ytSearch = `https://www.youtube.com/results?search_query=${query}`;
+
+  let video: { ytId: string; title: string; source: string } | null = null;
+  if (/indus valley|harappa|mohenjo/.test(hay)) {
+    video = { ytId: 'n7ndRwqJYDM', title: 'Indus Valley Civilization', source: 'CrashCourse World History' };
+  } else if (/constituent assembly|preamble|historical background|making of.*constitution/.test(hay)) {
+    video = { ytId: 'Xh0_83k9Ew8', title: 'Samvidhaan Ep. 1 — Cabinet Mission to Objectives Resolution', source: 'Sansad TV' };
+  } else if (/partition|independence.*act|two-nation/.test(hay)) {
+    video = { ytId: '68v1r5sW9qM', title: 'Samvidhaan Ep. 2 — A Divided Legacy', source: 'Sansad TV' };
+  } else if (/fundamental rights|directive principle|dpsp/.test(hay)) {
+    video = { ytId: 'Q74v4Xf0xBc', title: 'Samvidhaan Ep. 3 — Fundamental Rights & DPSPs', source: 'Sansad TV' };
+  } else if (/minorit|affirmative|reservation|social justice/.test(hay) && /polity|justice|society/.test(hay)) {
+    video = { ytId: 'E6c0k5b8Y1I', title: 'Samvidhaan Ep. 5 — Minorities, Women & Backward Classes', source: 'Sansad TV' };
+  }
+
+  if (!video) return null;
 
   return (
-    <div className="tc-no-print tc-ped-card my-6 rounded-xl border tc-border tc-surface overflow-hidden shadow-sm">
-      <div className="px-4 py-2.5 border-b tc-border tc-surface-alt flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-red-700 dark:text-red-400">
-          <PlayCircle className="w-4 h-4" />
-          <span>{isIVC ? 'Embedded Course Video: Indus Valley Civilization' : `Video Lectures: ${chapter.title.slice(0, 40)}`}</span>
+    <figure className="tc-no-print tc-ped-card my-6 rounded-xl border tc-border tc-surface overflow-hidden shadow-sm">
+      <div className="px-4 py-2 border-b tc-border tc-surface-alt flex items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold tc-ink truncate">
+          <PlayCircle className="w-4 h-4 text-red-600 shrink-0" />
+          <span className="truncate">{video.title}</span>
         </span>
         <a
-          href={ytSearch}
+          href={`https://www.youtube.com/watch?v=${video.ytId}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0b2545] dark:text-amber-300 hover:underline"
+          className="text-[10.5px] font-semibold tc-muted hover:tc-ink inline-flex items-center gap-1 shrink-0"
         >
-          Browse YouTube Lectures <ExternalLink className="w-3 h-3" />
+          {video.source} <ExternalLink className="w-3 h-3" />
         </a>
       </div>
-      {isIVC ? (
-        <div className="relative w-full bg-black" style={{ paddingTop: '56.25%' }}>
-          <iframe
-            src="https://www.youtube-nocookie.com/embed/n7ndRwqJYDM?rel=0"
-            title="Indus Valley Civilization — CrashCourse World History #2"
-            loading="lazy"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowFullScreen
-            className="absolute inset-0 w-full h-full border-0"
-          />
-        </div>
-      ) : (
-        <div className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-1 min-w-0">
-            <div className="text-xs font-bold tc-ink">Watch curated video explanations for this chapter</div>
-            <p className="text-[11px] tc-muted leading-relaxed">
-              Explore NCERT &amp; Sansad TV discussions on <strong>{chapter.title}</strong>.
-              {isAdmin && ' (Admin: click Edit Chapter → + video to embed a specific YouTube URL directly here.)'}
-            </p>
-          </div>
-          <a
-            href={ytSearch}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition shadow-sm"
-          >
-            <PlayCircle className="w-4 h-4" /> Open Lectures
-          </a>
-        </div>
-      )}
-    </div>
+      <div className="relative w-full bg-black" style={{ paddingTop: '56.25%' }}>
+        <iframe
+          src={`https://www.youtube-nocookie.com/embed/${video.ytId}?rel=0`}
+          title={video.title}
+          loading="lazy"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowFullScreen
+          className="absolute inset-0 w-full h-full border-0"
+        />
+      </div>
+    </figure>
   );
 }
 
@@ -426,48 +416,6 @@ export function getAutoDiagramsForChapter(chapter: Chapter, atlasMaps: AtlasMap[
     if (m) out.push(<RealAtlasEmbed key="atlas-8" map={m} title="Indian Art & Architecture: Major Heritage Sites" caption="Projected heritage atlas map for GS 1 Art & Culture Prelims & Mains." />);
   }
 
-  // 2. Guarantee EVERY article page has 2 rich visual elements (Map/Diagram + Subject Framework + Revision Matrix)!
-  const hasBuiltInVisual =
-    chapter.blocks.filter(b => b.block_type === 'image' || b.block_type === 'map' || /<svg\b/i.test(b.body || '')).length;
-  const needed = Math.max(0, 2 - (out.length + hasBuiltInVisual));
-  if (needed >= 1) {
-    out.push(<SubjectVisualPlate key={`plate-${chapter.id}`} chapter={chapter} />);
-  }
-  if (needed >= 2) {
-    out.push(<AnswerPyramidDiagram key={`pyr-${chapter.id}`} chapter={chapter} />);
-  }
-
+  // Only return genuinely relevant projected atlas maps & topic diagrams (zero repetitive filler spam!)
   return out;
-}
-
-// Second crisp visual plate: Mains Answer Structure & Prelims Recall Pyramid
-function AnswerPyramidDiagram({ chapter }: { chapter: Chapter }) {
-  const shortPaper = chapter.paper_title || 'GS';
-  return (
-    <Frame
-      title={`Exam Strategy Visual: ${chapter.title.slice(0, 42)}`}
-      badge="2nd Visual Anchor"
-      caption={`High-scoring ${shortPaper} answer architecture — pair with factual Articles, data & one concise diagram.`}
-    >
-      <svg viewBox="0 0 760 156" className="w-full h-auto" role="img" aria-label={`Exam pyramid for ${chapter.title}`}>
-        <rect width="760" height="156" rx="10" fill="#fafafa" stroke="#e2e8f0" />
-        {/* Pyramid left */}
-        <polygon points="150,18 250,136 50,136" fill="#f1f5f9" stroke="#0A0A0A" strokeWidth="1.5" />
-        <polygon points="150,18 190,65 110,65" fill="#0A0A0A" />
-        <text x="150" y="54" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#fff">INTRO</text>
-        <polygon points="110,65 190,65 220,101 80,101" fill="#d97706" fillOpacity="0.88" />
-        <text x="150" y="87" textAnchor="middle" fontSize="10" fontWeight="800" fill="#fff">CORE BODY</text>
-        <text x="150" y="123" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#0A0A0A">CONCLUSION</text>
-        {/* Right checklists */}
-        <g transform="translate(290, 22)">
-          <rect width="445" height="32" rx="7" fill="#0A0A0A" fillOpacity="0.06" stroke="#cbd5e1" />
-          <text x="14" y="20" fontSize="10.5" fontWeight="700" fill="#0A0A0A">1. Intro (2 lines): Define term, Article, Committee or recent stat</text>
-          <rect y="40" width="445" height="32" rx="7" fill="#d97706" fillOpacity="0.1" stroke="#fcd34d" />
-          <text x="14" y="60" fontSize="10.5" fontWeight="700" fill="#7c2d12">2. Body: 3–4 subheadings · Pros / Challenges · Indian example</text>
-          <rect y="80" width="445" height="32" rx="7" fill="#166534" fillOpacity="0.1" stroke="#86efac" />
-          <text x="14" y="100" fontSize="10.5" fontWeight="700" fill="#14532d">3. Way Forward: Balanced, constitutional, SDG / reform linked</text>
-        </g>
-      </svg>
-    </Frame>
-  );
 }

@@ -3,76 +3,75 @@
 @tailwind utilities;
 
 /* ============================================================
-   TOPPERCOMPASS — Modern Indian Government Portal Aesthetic
-   Ivory/White reading canvas · Deep Navy (#0B2545) · Saffron (#D97706)
-   Themes: ivory (default) · sepia · dark
+   TOPPERCOMPASS — Minimal Monochrome Compass + Warm Sepia Aesthetic
+   Themes: sepia (default) · ivory · dark (true obsidian, zero light leaks)
    ============================================================ */
 
 :root,
+[data-tc-theme='sepia'] {
+  --tc-bg: #efe8da;
+  --tc-surface: #fbf7ee;
+  --tc-surface-alt: #f4eee0;
+  --tc-surface-muted: #e6ddcb;
+  --tc-ink: #1f1a14;
+  --tc-ink-soft: #433728;
+  --tc-muted: #6c5d4b;
+  --tc-border: #ddd3be;
+  --tc-border-strong: #c8bba2;
+  --tc-navy: #141414;
+  --tc-navy-soft: rgba(20, 20, 20, 0.08);
+  --tc-saffron: #9a520a;
+  --tc-saffron-soft: #f5e6cc;
+  --tc-ok: #1f5f35;
+  --tc-ok-soft: #e3efe5;
+  --tc-bad: #9f2d23;
+  --tc-bad-soft: #f5dfdc;
+  --tc-mark-bg: #eed579;
+  --tc-mark-ink: #1f1a14;
+}
+
 [data-tc-theme='ivory'] {
-  --tc-bg: #f6f7f9;
+  --tc-bg: #f6f6f4;
   --tc-surface: #ffffff;
-  --tc-surface-alt: #faf9f6;
-  --tc-surface-muted: #f0f2f5;
-  --tc-ink: #131b2b;
-  --tc-ink-soft: #334155;
-  --tc-muted: #5f6c80;
-  --tc-border: #e2e6ed;
-  --tc-border-strong: #cbd2de;
-  --tc-navy: #0b2545;
-  --tc-navy-soft: #edf2f8;
-  --tc-saffron: #c96a08;
-  --tc-saffron-soft: #fff6e6;
+  --tc-surface-alt: #fafaf8;
+  --tc-surface-muted: #efefec;
+  --tc-ink: #121212;
+  --tc-ink-soft: #333333;
+  --tc-muted: #666666;
+  --tc-border: #e5e5e0;
+  --tc-border-strong: #cfcfc8;
+  --tc-navy: #0a0a0a;
+  --tc-navy-soft: rgba(10, 10, 10, 0.06);
+  --tc-saffron: #b45309;
+  --tc-saffron-soft: #fef3c7;
   --tc-ok: #166534;
   --tc-ok-soft: #ecfdf3;
   --tc-bad: #b42318;
   --tc-bad-soft: #fef3f2;
-  --tc-mark-bg: #fff099;
-  --tc-mark-ink: #1a1a1a;
-}
-
-[data-tc-theme='sepia'] {
-  --tc-bg: #efe8da;
-  --tc-surface: #fbf7ee;
-  --tc-surface-alt: #f5efe2;
-  --tc-surface-muted: #e8e0cf;
-  --tc-ink: #2c2319;
-  --tc-ink-soft: #4a3c2c;
-  --tc-muted: #70604e;
-  --tc-border: #ddd3be;
-  --tc-border-strong: #c8bba2;
-  --tc-navy: #6f3b1e;
-  --tc-navy-soft: #f2e5d7;
-  --tc-saffron: #9a520a;
-  --tc-saffron-soft: #f8e8cf;
-  --tc-ok: #2c623d;
-  --tc-ok-soft: #e3efe5;
-  --tc-bad: #9f2d23;
-  --tc-bad-soft: #f5dfdc;
-  --tc-mark-bg: #f1d979;
-  --tc-mark-ink: #241b11;
+  --tc-mark-bg: #fef08a;
+  --tc-mark-ink: #141414;
 }
 
 [data-tc-theme='dark'] {
-  --tc-bg: #0c1320;
-  --tc-surface: #121b2c;
-  --tc-surface-alt: #172236;
-  --tc-surface-muted: #1e2c44;
-  --tc-ink: #e8eef7;
-  --tc-ink-soft: #c4d0e2;
-  --tc-muted: #8b9bb4;
-  --tc-border: #25334d;
-  --tc-border-strong: #344769;
-  --tc-navy: #7ea6e0;
-  --tc-navy-soft: rgba(126, 166, 224, 0.14);
+  --tc-bg: #0e1014;
+  --tc-surface: #161920;
+  --tc-surface-alt: #1d212b;
+  --tc-surface-muted: #252a36;
+  --tc-ink: #f1f0ec;
+  --tc-ink-soft: #c9cdd6;
+  --tc-muted: #8f96a6;
+  --tc-border: #2a2f3a;
+  --tc-border-strong: #3a4150;
+  --tc-navy: #e5e7eb;
+  --tc-navy-soft: rgba(255, 255, 255, 0.08);
   --tc-saffron: #f59e0b;
-  --tc-saffron-soft: rgba(245, 158, 11, 0.15);
+  --tc-saffron-soft: rgba(245, 158, 11, 0.14);
   --tc-ok: #4ade80;
   --tc-ok-soft: rgba(74, 222, 128, 0.12);
   --tc-bad: #f87171;
   --tc-bad-soft: rgba(248, 113, 113, 0.12);
-  --tc-mark-bg: rgba(250, 204, 21, 0.25);
-  --tc-mark-ink: #fef08a;
+  --tc-mark-bg: rgba(245, 158, 11, 0.28);
+  --tc-mark-ink: #fde68a;
 }
 
 @layer base {
@@ -194,60 +193,81 @@
   padding: 0.55rem 0.75rem;
   border: 1px solid #1a3f6b;
 }
-[data-tc-theme='sepia'] .tc-prose th { background: #5e3219; border-color: #7a4224; }
-[data-tc-theme='dark'] .tc-prose th { background: #1e3a5f; border-color: #2e4f7a; }
+[data-tc-theme='sepia'] .tc-prose th { background: #3f3122; border-color: #54412e; }
+[data-tc-theme='dark'] .tc-prose th { background: #232833; border-color: #343b49; color: #f1f0ec; }
 [data-tc-theme='dark'] input,
 [data-tc-theme='dark'] select,
 [data-tc-theme='dark'] textarea {
   color-scheme: dark;
 }
 [data-tc-theme='dark'] .tc-prose figure {
-  background: #172236;
+  background: #1d212b;
   border-color: var(--tc-border-strong);
+}
+[data-tc-theme='dark'] .tc-prose figure svg {
+  background: #eceae4;
+  border-radius: 6px;
 }
 [data-tc-theme='dark'] .tc-prose figcaption {
   color: var(--tc-muted);
 }
-/* Ensure no light background leaks into dark mode on cards, callouts, inputs, or drawers */
+/* Ensure ZERO light background leaks into dark mode */
 [data-tc-theme='dark'] .tc-prose a,
 [data-tc-theme='dark'] a.tc-term-link {
-  color: #93c5fd;
+  color: #fbbf24;
 }
 [data-tc-theme='dark'] .tc-prose blockquote {
-  background: rgba(245, 158, 11, 0.12);
+  background: rgba(245, 158, 11, 0.11);
   border-left-color: #f59e0b;
-  color: #e8eef7;
+  color: #f1f0ec;
 }
 [data-tc-theme='dark'] .tc-prose details.fold {
-  background: #172236;
-  border-color: #2c3e5a;
+  background: #1d212b;
+  border-color: #2f3542;
 }
 [data-tc-theme='dark'] .tc-prose details.q {
-  background: #121b2c;
-  border-color: #25334d;
+  background: #161920;
+  border-color: #2a2f3a;
 }
 [data-tc-theme='dark'] .tc-prose details.q summary {
-  color: #e8eef7;
+  color: #f1f0ec;
 }
 [data-tc-theme='dark'] .tc-prose .viz {
-  background: #172236;
-  border-color: #2c3e5a;
-  border-left-color: #7ea6e0;
+  background: #1d212b;
+  border-color: #2f3542;
+  border-left-color: #f59e0b;
 }
 [data-tc-theme='dark'] .tc-prose .flow div {
-  background: #121b2c;
-  border-color: #7ea6e0;
-  color: #e8eef7;
+  background: #161920;
+  border-color: #3f4654;
+  color: #f1f0ec;
 }
 [data-tc-theme='dark'] .tc-prose .table-responsive {
-  border-color: #2c3e5a;
+  border-color: #2f3542;
 }
 [data-tc-theme='dark'] .tc-prose td {
-  color: #d6e0f0;
-  border-color: #25334d;
+  color: #d6dae2;
+  border-color: #2a2f3a;
 }
 [data-tc-theme='dark'] .tc-prose tbody tr:nth-child(even) {
-  background: #162033;
+  background: #1a1e27;
+}
+[data-tc-theme='dark'] .tc-gov-stripe {
+  height: 2px;
+  background: linear-gradient(90deg, #2a2f3a 0%, #f59e0b 50%, #2a2f3a 100%);
+}
+[data-tc-theme='sepia'] .tc-gov-stripe {
+  height: 2px;
+  background: linear-gradient(90deg, #1f1a14 0%, #9a520a 50%, #1f1a14 100%);
+}
+[data-tc-theme='ivory'] .tc-gov-stripe {
+  height: 2px;
+  background: linear-gradient(90deg, #0a0a0a 0%, #b45309 50%, #0a0a0a 100%);
+}
+[data-tc-theme='dark'] body,
+[data-tc-theme='dark'] #root {
+  background-color: #0e1014 !important;
+  color: #f1f0ec !important;
 }
 a.tc-term-link {
   color: var(--tc-navy);

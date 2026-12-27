@@ -231,7 +231,7 @@ export function ProfileDrawer({
                   type="button"
                   onClick={() => onUpdatePrefs({ theme: th })}
                   className={`py-1 rounded-md text-xs font-semibold capitalize transition ${
-                    (prefs.theme || 'ivory') === th ? 'tc-surface tc-ink shadow-sm' : 'tc-muted'
+                    (prefs.theme || 'sepia') === th ? 'tc-surface tc-ink shadow-sm' : 'tc-muted'
                   }`}
                 >
                   {th}

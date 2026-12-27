@@ -144,12 +144,13 @@ export function App() {
 
   useEffect(() => { loadBootstrap(); }, [loadBootstrap]);
 
-  // Apply reading theme, font & font size cleanly to document root
-  const prefs: ProfilePrefs = boot?.activeProfile?.prefs || { theme: 'ivory', font: 'serif', fontSize: 16, width: 'normal', highlight: true };
+  // Apply reading theme, font & font size cleanly to document root (Sepia default!)
+  const prefs: ProfilePrefs = boot?.activeProfile?.prefs || { theme: 'sepia', font: 'serif', fontSize: 16, width: 'normal', highlight: true };
   useEffect(() => {
     const r = document.documentElement;
-    r.dataset.tcTheme = prefs.theme || 'ivory';
-    r.classList.toggle('dark', prefs.theme === 'dark');
+    const activeTheme = prefs.theme || 'sepia';
+    r.dataset.tcTheme = activeTheme;
+    r.classList.toggle('dark', activeTheme === 'dark');
     r.style.fontSize = `${prefs.fontSize || 16}px`;
     document.body.classList.toggle('tc-font-serif', prefs.font !== 'sans');
   }, [prefs.theme, prefs.font, prefs.fontSize]);
