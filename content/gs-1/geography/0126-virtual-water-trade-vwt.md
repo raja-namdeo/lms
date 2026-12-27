@@ -23,7 +23,7 @@ title: Virtual water trade (vwt)
 ### Maize
 
 - "Indian corn"; originated in America (Red Indians); introduced in Europe by Columbus
-- Adapted to wide range of climates (in and outside tropics); yield \>50% higher than wheat generally
+- Adapted to wide range of climates (in and outside tropics); yield >50% higher than wheat generally
 - Follows C4 photosynthesis mechanism → more resilient to climate change Geographical Conditions:
 - Temperature: 18-27°C during day; 14°C at night; 140 frost-free days (most important factor)
 - Rainfall: 63-114 cm annually; irrigation can compensate for deficit
@@ -53,7 +53,7 @@ title: Virtual water trade (vwt)
 - Anti-acidic, gluten-free; prevents Type 2 diabetes; reduces blood pressure; acts as a probiotic
 - Critical for climate change adaptation in drylands; important for smallholder and marginal farmers
 - Bioethanol from sorghum (jowar) and pearl millet (bajra) → reduces carbon emissions by ~half Distribution:
-- India, Nigeria and China = largest producers → \>55% of global production
+- India, Nigeria and China = largest producers → >55% of global production
 - India's production declining; Africa's increasing dramatically in recent years
 - Major Indian producers: Rajasthan, AP, Telangana, Karnataka, TN, Maharashtra, Gujarat, Haryana Why India is Slow in Adopting Millets:
 - "Poor person's food" perception; historical policy neglect; lower/absent production support vs other crops

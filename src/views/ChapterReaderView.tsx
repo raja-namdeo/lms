@@ -1,20 +1,23 @@
 import React, { useEffect, useState } from 'react';
+import { marked } from 'marked';
 import {
   ArrowLeft, ArrowRight, Bookmark, Bot, CheckCircle2, ChevronDown, ChevronUp,
-  Clock, Edit3, FileDown, FileText, Plus, Printer, Save, ShieldCheck, StickyNote, Trash2, X
+  Clock, Edit3, FileDown, FileText, Plus, Printer, Save, Sparkles, StickyNote, Trash2, X
 } from 'lucide-react';
 import type {
-  AIConfig, Chapter, ChapterMeta, ContentBlock, MainsPYQ, PrelimsPYQ, Profile, UserHighlight, UserNote
+  AIConfig, AtlasMap, Chapter, ChapterMeta, ContentBlock, MainsPYQ, PrelimsPYQ, Profile, UserHighlight, UserNote
 } from '../types';
 import { api } from '../services/api';
 import { summarizeChapter } from '../services/aiService';
 import { PedagogicalBlock, TempleArchitectureDiagram } from '../components/PedagogicalBlocks';
+import { ChapterVideoModule, getAutoDiagramsForChapter } from '../components/VisualDiagrams';
 import { chaptersToMarkdown, downloadTextFile } from '../components/MarkdownExporter';
 import { VerifiedBadge } from '../components/VerifiedBadge';
 
 interface Props {
   chapterId: string;
   allChapters: ChapterMeta[];
+  atlasMaps?: AtlasMap[];
   profile: Profile;
   userNote?: UserNote;
   highlights?: UserHighlight[];
@@ -35,11 +38,13 @@ interface Props {
   onOpenAIChat?: (title: string, context: string) => void;
   onChapterSaved: (ch: Chapter) => void;
   onOpenBookletFor: (chapterId: string) => void;
+  onChapterDeleted?: () => void;
 }
 
 export function ChapterReaderView({
   chapterId,
   allChapters,
+  atlasMaps = [],
   profile,
   userNote,
   highlights = [],
@@ -54,7 +59,8 @@ export function ChapterReaderView({
   onDeleteHighlight,
   onOpenAIChat,
   onChapterSaved,
-  onOpenBookletFor
+  onOpenBookletFor,
+  onChapterDeleted
 }: Props) {
   const [chapter, setChapter] = useState<Chapter | null>(null);
   const [related, setRelated] = useState<{ prelims: PrelimsPYQ[]; mains: MainsPYQ[] }>({ prelims: [], mains: [] });
@@ -72,29 +78,35 @@ export function ChapterReaderView({
   const [aiOut, setAiOut] = useState('');
   const [aiBusy, setAiBusy] = useState(false);
   const [selText, setSelText] = useState('');
-  // Threshold-based reading tracker (scroll depth + active reading seconds)
-  const [readSec, setReadSec] = useState(0);
-  const [scrollPct, setScrollPct] = useState(0);
+  const [evalModalQ, setEvalModalQ] = useState<string>('');
+  const [evalOutline, setEvalOutline] = useState('');
+  const [evalBusy, setEvalBusy] = useState(false);
+  const [evalRes, setEvalRes] = useState<{ text: string; provider: string } | null>(null);
+  const [evalErr, setEvalErr] = useState('');
   const isAdmin = profile.role === 'admin';
 
-  useEffect(() => {
-    setReadSec(0);
-    setScrollPct(0);
-    const onScroll = () => {
-      const doc = document.documentElement;
-      const max = Math.max(1, doc.scrollHeight - window.innerHeight);
-      const pct = Math.min(100, Math.round((window.scrollY / max) * 100));
-      setScrollPct(prev => Math.max(prev, pct));
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    const timer = setInterval(() => {
-      if (!document.hidden) setReadSec(s => s + 1);
-    }, 1000);
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      clearInterval(timer);
-    };
-  }, [chapterId]);
+  const runMainsEvaluator = async () => {
+    if (!evalOutline.trim()) {
+      setEvalErr('Write a brief answer outline or points first.');
+      return;
+    }
+    setEvalBusy(true);
+    setEvalErr('');
+    try {
+      const r = await api.aiEvaluateMains(evalModalQ, evalOutline.trim(), examTitle);
+      setEvalRes({ text: r.evaluation, provider: r.provider });
+    } catch (e: any) {
+      setEvalErr(e.message || 'Evaluation failed.');
+    } finally {
+      setEvalBusy(false);
+    }
+  };
+
+  const handleDeleteCurrentChapter = async () => {
+    if (!chapter || !confirm(`Permanently delete chapter "${chapter.title}"?`)) return;
+    await api.deleteChapter(chapter.id);
+    if (onChapterDeleted) onChapterDeleted();
+  };
 
   useEffect(() => {
     let alive = true;
@@ -163,7 +175,8 @@ export function ChapterReaderView({
       glossary: { title: 'Glossary', body: JSON.stringify([{ term: 'Key Term', def: 'Concise definition.' }]) },
       timeline: { title: 'Chronology', body: JSON.stringify([{ year: 'Year', title: 'Event', detail: 'Impact.' }]) },
       comparison: { title: 'Comparison Table', body: JSON.stringify({ headers: ['Aspect', 'A', 'B'], rows: [['Feature', 'Detail', 'Detail']] }) },
-      image: { title: 'Reference Plate', body: 'Caption & historical significance.', meta: { src: '', credit: 'Wikimedia Commons', sourceUrl: '', plate: 'Plate' } }
+      image: { title: 'Reference Plate', body: 'Caption & historical significance.', meta: { src: '', credit: 'Wikimedia Commons', sourceUrl: '', plate: 'Plate' } },
+      video: { title: 'YouTube Course Lecture', body: 'Short description of what this lecture covers.', meta: { url: '', videoId: '' } }
     };
     const d = defaults[type] || defaults.markdown;
     setDraftBlocks(prev => [
@@ -357,6 +370,16 @@ export function ChapterReaderView({
                 >
                   <FileDown className="w-3.5 h-3.5" /> .md
                 </button>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={handleDeleteCurrentChapter}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-red-300 dark:border-red-800 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40"
+                    title="Delete this chapter (Admin)"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" /> Delete
+                  </button>
+                )}
               </div>
             </div>
           </header>
@@ -491,12 +514,20 @@ export function ChapterReaderView({
                       />
                     </div>
                   )}
+                  {b.block_type === 'video' && (
+                    <input
+                      value={b.meta?.url || ''}
+                      onChange={e => setDraftBlocks(list => list.map((x, i) => i === bi ? { ...x, meta: { ...x.meta, url: e.target.value } } : x))}
+                      placeholder="Paste YouTube URL (e.g. https://www.youtube.com/watch?v=...) or 11-char video ID"
+                      className="w-full px-2.5 py-1.5 text-xs rounded border tc-border tc-surface tc-ink"
+                    />
+                  )}
                 </div>
               ))}
 
               <div className="flex flex-wrap items-center gap-1.5 pt-2">
                 <span className="text-xs font-bold tc-muted mr-1">+ Add block:</span>
-                {(['markdown', 'takeaways', 'comparison', 'timeline', 'prelims', 'mains', 'glossary', 'image'] as const).map(tp => (
+                {(['markdown', 'takeaways', 'comparison', 'timeline', 'prelims', 'mains', 'glossary', 'image', 'video'] as const).map(tp => (
                   <button
                     key={tp}
                     type="button"
@@ -559,8 +590,19 @@ export function ChapterReaderView({
               )}
 
               {chapter.blocks.map(b => (
-                <PedagogicalBlock key={b.id} block={b} highlight={false} />
+                <PedagogicalBlock
+                  key={b.id}
+                  block={b}
+                  highlight={false}
+                  onEvaluateMains={q => { setEvalModalQ(q); setEvalOutline(''); setEvalRes(null); setEvalErr(''); }}
+                />
               ))}
+
+              {/* Auto-inject accurate projected atlas maps, vector diagrams & guaranteed 1 visual/page */}
+              {getAutoDiagramsForChapter(chapter, atlasMaps)}
+
+              {/* Embedded Course Video Lecture Module (real embed where verified + targeted lecture player) */}
+              <ChapterVideoModule chapter={chapter} isAdmin={isAdmin} />
 
               {/* Auto-inject crisp vector Temple Architecture Diagram on relevant Art & Culture chapters */}
               {/temple styles|dravida temple|architecture/i.test(chapter.title) && chapter.subject === 'Indian Art and Culture' && (
@@ -661,10 +703,19 @@ export function ChapterReaderView({
                 </div>
               ))}
               {related.mains.map(q => (
-                <div key={q.id} className="p-3.5 rounded-xl border tc-border tc-surface-alt text-xs sm:text-sm">
-                  <div className="flex gap-2 mb-1">
-                    <span className="px-2 py-0.5 rounded bg-amber-600 text-white text-[10px] font-bold">{q.paper} · {q.year_label}</span>
-                    <span className="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-[10px] font-semibold tc-soft">{q.marks} marks</span>
+                <div key={q.id} className="p-3.5 rounded-xl border tc-border tc-surface-alt text-xs sm:text-sm space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex gap-2">
+                      <span className="px-2 py-0.5 rounded bg-amber-600 text-white text-[10px] font-bold">{q.paper} · {q.year_label}</span>
+                      <span className="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-[10px] font-semibold tc-soft">{q.marks} marks</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => { setEvalModalQ(q.question); setEvalOutline(''); setEvalRes(null); setEvalErr(''); }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#c96a08] hover:bg-[#9a4a0a] text-white text-[11px] font-bold transition"
+                    >
+                      <Sparkles className="w-3 h-3" /> Evaluate with AI
+                    </button>
                   </div>
                   <div className="font-serif tc-ink leading-relaxed">{q.question}</div>
                 </div>
@@ -674,31 +725,59 @@ export function ChapterReaderView({
         </section>
       )}
 
-      {/* Threshold-Based Reading Progress Bar */}
-      <div className="tc-no-print tc-surface rounded-xl p-3.5 border tc-border space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="font-bold tc-ink flex items-center gap-2">
-            <Clock className="w-3.5 h-3.5 text-[#c96a08]" />
-            <span>Reading Threshold</span>
-            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-              (done || isAdmin || (scrollPct >= 70 && readSec >= 30))
-                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
-                : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
-            }`}>
-              {(done || isAdmin || (scrollPct >= 70 && readSec >= 30)) ? 'PYQ Quiz Unlocked' : 'In Progress'}
-            </span>
-          </div>
-          <div className="text-[11px] tc-muted font-semibold">
-            Scroll: <span className="tc-ink">{scrollPct}%</span> / 70% · Time: <span className="tc-ink">{readSec}s</span> / 30s
+      {/* AI Mains Answer Evaluator Modal */}
+      {evalModalQ && (
+        <div className="tc-no-print fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5" onClick={() => setEvalModalQ('')}>
+          <div className="w-full max-w-2xl max-h-[88vh] overflow-y-auto tc-scroll tc-surface rounded-2xl border tc-border shadow-2xl" onClick={e => e.stopPropagation()}>
+            <div className="px-5 py-3.5 bg-[#0b2545] text-white flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
+                <Sparkles className="w-4 h-4 text-amber-300" /> AI Mains Answer Evaluator
+              </div>
+              <button type="button" onClick={() => setEvalModalQ('')} className="p-1 rounded hover:bg-white/15">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-4 sm:p-6 space-y-3.5">
+              <div className="p-3 rounded-xl tc-surface-alt border tc-border font-serif text-sm tc-ink leading-relaxed">
+                {evalModalQ}
+              </div>
+              <textarea
+                rows={6}
+                value={evalOutline}
+                onChange={e => setEvalOutline(e.target.value)}
+                placeholder="Write your answer or structured outline (Intro → Dimensions + Articles/Data → Way Forward)…"
+                className="w-full p-3 rounded-xl border tc-border tc-surface-alt tc-ink text-xs sm:text-sm"
+              />
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] tc-muted">
+                  {evalOutline.trim() ? evalOutline.trim().split(/\s+/).length : 0} words
+                </span>
+                <button
+                  type="button"
+                  disabled={evalBusy}
+                  onClick={runMainsEvaluator}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#c96a08] hover:bg-[#9a4a0a] text-white text-xs font-bold disabled:opacity-50"
+                >
+                  <Sparkles className="w-3.5 h-3.5" /> {evalBusy ? 'Evaluating…' : 'Evaluate Outline & Score'}
+                </button>
+              </div>
+              {evalErr && <div className="p-2.5 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 text-xs">{evalErr}</div>}
+              {evalRes && (
+                <div className="p-4 rounded-xl border border-[#0b2545]/25 dark:border-blue-800 tc-surface-alt space-y-2">
+                  <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#0b2545] dark:text-amber-300">
+                    <span>Evaluation Result</span>
+                    <span className="tc-muted normal-case font-medium">{evalRes.provider}</span>
+                  </div>
+                  <div
+                    className="tc-prose text-xs sm:text-sm leading-relaxed overflow-x-auto"
+                    dangerouslySetInnerHTML={{ __html: marked.parse(evalRes.text) as string }}
+                  />
+                </div>
+              )}
+            </div>
           </div>
         </div>
-        <div className="h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-          <div
-            className="h-full rounded-full bg-gradient-to-r from-[#0b2545] via-[#d97706] to-emerald-500 transition-all duration-300"
-            style={{ width: `${Math.min(100, Math.round((Math.min(1, scrollPct / 70) * 50) + (Math.min(1, readSec / 30) * 50)))}%` }}
-          />
-        </div>
-      </div>
+      )}
 
       {/* Previous / Next Chapter Pagination */}
       <div className="tc-no-print grid sm:grid-cols-2 gap-3">

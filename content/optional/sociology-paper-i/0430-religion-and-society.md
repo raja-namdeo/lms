@@ -20,4 +20,4 @@ title: Religion and society
 - **Counter-evidence (Fundamentalism &amp; Revivalism):** Rise of political religion globally, **New Age spirituality**, mega-churches, televangelism, diaspora identity politics.
 - **Indian Secularism (*Rajeev Bhargava*):** **Principled distance**, *not* strict Western wall of separation — state protects minority rights *and* reforms discriminatory religious practices.
 
-<div class="src"><h3>References &amp; Further Reading</h3><ul><li>Haralambos &amp; Holborn — Religion.</li><li>T. N. Madan, <em>Modern Myths, Locked Minds</em> (Secularism in India).</li></ul></div>
+<div class="src"><h3>References &amp; Further Reading</h3><ul><li><b>Optional Core Texts:</b> IGNOU (ESO/BSO/MSO booklets — <a href="https://egyankosh.ac.in/">eGyanKosh</a>) &amp; standard sociological theory texts.</li><li>Haralambos &amp; Holborn — Religion.</li><li>T. N. Madan, <em>Modern Myths, Locked Minds</em> (Secularism in India).</li></ul></div>

@@ -27,7 +27,7 @@ Wind Power Potential:
 - Capacity can be further enhanced with increase in hub heights (up to 150 m) → 1163 GW Strengths of Wind Energy in India:
 - Wind power constitutes ~21% of India's renewable energy capacity
 - India has world's 4th largest wind capacity; mature sector
-- Large degree of indigenization: all wind turbines made in India; \>70-80% of components manufactured domestically
+- Large degree of indigenization: all wind turbines made in India; >70-80% of components manufactured domestically
 - Water-smart electricity: least water- consuming source; negligible water requirement after commissioning Shortcomings:
 - India's wind capacity entirely land-based; offshore wind potential untapped
 - Earliest projects at highest-wind- capacity sites → best sites not being adequately harnessed now Way Forward:

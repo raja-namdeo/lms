@@ -204,6 +204,59 @@
 [data-tc-theme='dark'] .tc-prose figcaption {
   color: var(--tc-muted);
 }
+/* Ensure no light background leaks into dark mode on cards, callouts, inputs, or drawers */
+[data-tc-theme='dark'] .tc-prose a,
+[data-tc-theme='dark'] a.tc-term-link {
+  color: #93c5fd;
+}
+[data-tc-theme='dark'] .tc-prose blockquote {
+  background: rgba(245, 158, 11, 0.12);
+  border-left-color: #f59e0b;
+  color: #e8eef7;
+}
+[data-tc-theme='dark'] .tc-prose details.fold {
+  background: #172236;
+  border-color: #2c3e5a;
+}
+[data-tc-theme='dark'] .tc-prose details.q {
+  background: #121b2c;
+  border-color: #25334d;
+}
+[data-tc-theme='dark'] .tc-prose details.q summary {
+  color: #e8eef7;
+}
+[data-tc-theme='dark'] .tc-prose .viz {
+  background: #172236;
+  border-color: #2c3e5a;
+  border-left-color: #7ea6e0;
+}
+[data-tc-theme='dark'] .tc-prose .flow div {
+  background: #121b2c;
+  border-color: #7ea6e0;
+  color: #e8eef7;
+}
+[data-tc-theme='dark'] .tc-prose .table-responsive {
+  border-color: #2c3e5a;
+}
+[data-tc-theme='dark'] .tc-prose td {
+  color: #d6e0f0;
+  border-color: #25334d;
+}
+[data-tc-theme='dark'] .tc-prose tbody tr:nth-child(even) {
+  background: #162033;
+}
+a.tc-term-link {
+  color: var(--tc-navy);
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2px;
+  transition: color 0.15s;
+}
+a.tc-term-link:hover {
+  color: var(--tc-saffron);
+  text-decoration-style: solid;
+}
 .tc-prose td {
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--tc-border);
@@ -566,6 +619,14 @@ body.tc-focus-mode .tc-chrome {
 .tc-booklet-chapter .tc-prose tbody tr:nth-child(even) { background: #f7f4ec !important; }
 
 /* Visible in-sheet book footer (chapter info left, page number right — NO Toppercompass!) */
+.tc-booklet-chapter details.fold,
+.tc-booklet-chapter details.q {
+  display: block;
+}
+.tc-booklet-chapter details.fold > *:not(summary),
+.tc-booklet-chapter details.q > *:not(summary) {
+  display: block;
+}
 .tc-booklet-footer {
   margin-top: auto;
   padding-top: 2.5mm;

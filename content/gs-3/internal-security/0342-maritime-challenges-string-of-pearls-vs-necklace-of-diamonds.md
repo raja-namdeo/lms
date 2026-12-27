@@ -12,14 +12,12 @@ China's maritime strategy builds dual-use commercial-military footholds around I
 | China: String of Pearls | India: Necklace of Diamonds (Counter) |
 | --- | --- |
 | Gwadar Port (Pakistan) – IOR gateway; CPEC anchor | Chabahar Port (Iran) – bypasses Pakistan; Central Asia access |
-
 | Hambantota (Sri Lanka) – 99-yr lease; surveillance potential | Sittwe (Myanmar) – Kaladan Multimodal access to NE India |
-| --- | --- |
 | Kyaukphyu (Myanmar) – oil pipeline to Yunnan; naval ambitions | Duqm Port (Oman) – Arabian Sea presence |
 | Djibouti – China's first overseas military base (2017) | Agalega Islands (Mauritius) – Indian naval & air access |
 | BRI port diplomacy across Bangladesh, Nepal, Maldives | QUAD naval exercises with USA, Japan, Australia for rules-based Indo-Pacific |
 
-Map: String of pearls
+> **Visual Map:** See the **String of Pearls vs Necklace of Diamonds (IOR)** strategic vector map rendered below this chapter (also included in A4 Booklet PDF export).
 
 ### Cyber & technology threat from China
 

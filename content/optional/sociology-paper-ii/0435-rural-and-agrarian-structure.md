@@ -19,4 +19,4 @@ title: Rural and agrarian structure
 - **Failures:** Loopholes allowed *benami* holdings; **Green Revolution** widened gap between big farmers and landless labour (**Gail Omvedt**, **T. K. Oommen**).
 - *Modern link:* **Land digitisation (SVAMITVA)** &amp; women’s land titles remain unfinished reforms.
 
-<div class="src"><h3>References &amp; Further Reading</h3><ul><li>Andre Beteille, <em>Studies in Agrarian Social Structure</em>.</li><li>M. N. Srinivas, <em>India’s Villages</em>.</li></ul></div>
+<div class="src"><h3>References &amp; Further Reading</h3><ul><li><b>Optional Core Texts:</b> IGNOU (ESO/BSO/MSO booklets — <a href="https://egyankosh.ac.in/">eGyanKosh</a>) &amp; standard sociological theory texts.</li><li>Andre Beteille, <em>Studies in Agrarian Social Structure</em>.</li><li>M. N. Srinivas, <em>India’s Villages</em>.</li></ul></div>

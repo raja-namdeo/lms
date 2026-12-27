@@ -49,9 +49,7 @@ Seva (Service) + Uttam (Excellence) = A quality management framework for public 
 | Bureaucratic Apathy | Organizational inertia & vested interests; commitment exists only on paper |
 | Weak Review Mechanisms | Rarely updated or evaluated externally → charters become outdated and irrelevant |
 | Inadequate Consultation | Drafted without citizen/NGO input → commitments are unrealistic or meaningless |
-
 | Neglect of Marginalized | Specific needs of elderly, disabled, tribal groups routinely ignored |
-| --- | --- |
 | Limited Adoption | Many ministries haven't adopted CC → no charter to hold them accountable to |
 
 ### Key reforms needed

@@ -12,4 +12,4 @@ title: Politics in India
 - **Key Debates:** Cooperative federalism vs centralisation; **Electoral Finance transparency** (*ADR v. Union of India*, 2024 struck down Electoral Bonds); **Criminalisation of politics**; Women’s Representation (**Nari Shakti Vandan Adhiniyam, 2023**).
 - **Nation vs Region:** Healthy regionalism voices local development needs; aggressive chauvinism (“sons of the soil”) threatens constitutional mobility (**Art. 19(1)(d)–(e)**).
 
-<div class="src"><h3>References &amp; Further Reading</h3><ul><li>Rajni Kothari, <em>Politics in India</em>.</li><li>Christophe Jaffrelot, <em>India’s Silent Revolution</em>.</li></ul></div>
+<div class="src"><h3>References &amp; Further Reading</h3><ul><li><b>Optional Core Texts:</b> IGNOU (ESO/BSO/MSO booklets — <a href="https://egyankosh.ac.in/">eGyanKosh</a>) &amp; standard sociological theory texts.</li><li>Rajni Kothari, <em>Politics in India</em>.</li><li>Christophe Jaffrelot, <em>India’s Silent Revolution</em>.</li></ul></div>

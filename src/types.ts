@@ -30,7 +30,8 @@ export interface ContentBlock {
     | 'glossary'
     | 'image'
     | 'map'
-    | 'chart';
+    | 'chart'
+    | 'video';
   title: string;
   body: string;
   meta: Record<string, any>;
@@ -57,10 +58,21 @@ export interface ChapterMeta {
   is_verified?: number;
   verified_by?: string;
   updated_at: number;
+  snippet?: string;
 }
 
 export interface Chapter extends ChapterMeta {
   blocks: ContentBlock[];
+}
+
+export interface GoalPlan {
+  exam_date: string;
+  daily_articles: number;
+  daily_pyqs: number;
+  daily_minutes: number;
+  rest_days_per_week: number;
+  set_at: number;
+  locked?: boolean;
 }
 
 export interface ProfilePrefs {
@@ -69,18 +81,68 @@ export interface ProfilePrefs {
   fontSize?: number;
   width?: 'normal' | 'wide';
   highlight?: boolean;
+  optional_subject?: string;
+  goal_plan?: GoalPlan;
 }
 
 export interface Profile {
   id: string;
   name: string;
+  email?: string;
+  avatar_url?: string;
   role: 'admin' | 'learner';
   avatar_color: string;
   daily_goal_min: number;
   exam_id: string;
   target_date: string;
   xp: number;
+  onboarded?: number;
+  is_suspended?: number;
+  trial_ends_at?: number;
   prefs: ProfilePrefs;
+}
+
+export interface AccessState {
+  isAdmin: boolean;
+  trialActive: boolean;
+  trialDaysLeft: number;
+  trialEndsAt: number;
+  paidExams: string[];
+  hasFullAccess: boolean;
+}
+
+export interface PaymentPlan {
+  id: string;
+  exam_id: string;
+  title: string;
+  price_inr: number;
+  duration_days: number;
+  features: string[];
+  badge?: string;
+}
+
+export interface PaymentRecord {
+  id: string;
+  profile_id: string;
+  profile_name?: string;
+  profile_email?: string;
+  plan_id: string;
+  amount_inr: number;
+  currency: string;
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  status: string;
+  created_at: number;
+}
+
+export interface AuthState {
+  authenticated: boolean;
+  enableDefaultLogin: boolean;
+  googleEnabled: boolean;
+  googleClientId?: string;
+  razorpayEnabled?: boolean;
+  razorpayKeyId?: string;
+  sessionMaxAgeSec: number;
 }
 
 export interface UserNote {
@@ -126,13 +188,6 @@ export interface UserHighlight {
   color: 'yellow' | 'green' | 'blue' | 'rose';
   note?: string;
   created_at: number;
-}
-
-export interface AuthState {
-  authenticated: boolean;
-  enableDefaultLogin: boolean;
-  googleEnabled: boolean;
-  sessionMaxAgeSec: number;
 }
 
 export interface ProfileState {
@@ -185,6 +240,10 @@ export interface AIConfig {
   model: string;
   reasoningModel: string;
   temperature: number;
+  hasValidKey?: boolean;
+  keyPreview?: string;
+  keySource?: string;
+  dbKeyMalformed?: boolean;
 }
 
 export interface SyllabusItem {

@@ -14,7 +14,7 @@ title: Globalisation and inequality
 - Intersectional inequality: Caste, class, gender, and region intersect to determine who gains from globalisation. Marginalised groups → SC, ST, women, rural poor → are systematically excluded.
 - Digital divide as new inequality: Those without reliable internet access (rural, elderly, poor) are entirely excluded from the globalised digital economy.
 - Global North-South divide: Developed nations write the rules of WTO, set IP laws, and control global capital → at the expense of developing nations' policy autonomy.
-- Piketty's insight: r \> g (return on capital \> economic growth rate) → wealth automatically concentrates at the top without redistributive intervention.
+- Piketty's insight: r > g (return on capital > economic growth rate) → wealth automatically concentrates at the top without redistributive intervention.
 - Counter-argument: Globalisation lifted 800 million+ out of poverty globally (China, Vietnam, Bangladesh are evidence) → the picture is complex, not uniformly negative.
 
 ### Globalisation and women

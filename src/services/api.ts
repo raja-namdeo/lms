@@ -1,10 +1,11 @@
 import type {
-  AIConfig, AtlasMap, AuthState, BookItem, Chapter, ChapterMeta, ContentBlock,
-  Exam, MainsPYQ, ModelAnswer, Paper, PrelimsPYQ, Profile, ProfileState, SyllabusItem, UserHighlight, UserNote
+  AccessState, AIConfig, AtlasMap, AuthState, BookItem, Chapter, ChapterMeta, ContentBlock,
+  Exam, MainsPYQ, ModelAnswer, Paper, PaymentPlan, PaymentRecord, PrelimsPYQ, Profile, ProfileState, SyllabusItem, UserHighlight, UserNote
 } from '../types';
 
 async function req<T>(url: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(url, {
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
     ...options
   });
@@ -24,6 +25,7 @@ export interface BootstrapPayload {
   planMarkdown: string;
   resourcesText: string;
   auth?: AuthState;
+  access?: AccessState;
 }
 
 export interface ExamPayload {
@@ -169,8 +171,10 @@ export const api = {
     }),
 
   getAIConfig: () => req<AIConfig>('/api/settings/ai'),
-  saveAIConfig: (cfg: AIConfig) =>
+  saveAIConfig: (cfg: Partial<AIConfig> & { clearKey?: boolean }) =>
     req<AIConfig>('/api/settings/ai', { method: 'PUT', body: JSON.stringify(cfg) }),
+  testAIConfig: () =>
+    req<{ ok: boolean; provider?: string; reply?: string; error?: string }>('/api/settings/ai/test', { method: 'POST' }),
 
   savePlan: (planMarkdown: string) =>
     req<{ ok: boolean }>('/api/settings/plan', { method: 'PUT', body: JSON.stringify({ planMarkdown }) }),
@@ -181,26 +185,78 @@ export const api = {
       users: Array<{
         id: string;
         name: string;
+        email?: string;
         role: 'admin' | 'learner';
         avatar_color: string;
         daily_goal_min: number;
         exam_id: string;
         xp: number;
+        is_suspended?: number;
         completed_chapters: number;
         total_sec: number;
         tests_taken: number;
+        paid_inr?: number;
         created_at: number;
       }>;
     }>('/api/admin/users'),
+  adminSuspendUser: (userId: string, suspended: boolean) =>
+    req<{ ok: boolean }>('/api/admin/users/suspend', {
+      method: 'POST',
+      body: JSON.stringify({ userId, suspended })
+    }),
   adminDeleteUser: (id: string) =>
     req<{ ok: boolean }>(`/api/admin/users/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  adminVerificationStats: (examId = 'upsc-cse') =>
+    req<{
+      totals: { total: number; verified: number };
+      bySubject: Array<{ subject: string; total: number; verified: number }>;
+      pyqTotals: { prelimsTotal: number; prelimsVerified: number; mainsTotal: number; mainsVerified: number };
+    }>(`/api/admin/verification-stats?exam=${encodeURIComponent(examId)}`),
+  adminPayments: () =>
+    req<{
+      payments: PaymentRecord[];
+      revenue: { total: number; count: number };
+      activeEnrollments: number;
+    }>('/api/admin/payments'),
+  adminGetAIBudget: () =>
+    req<{
+      budget: { monthlyCapInr: number; enabled: boolean };
+      monthStats: { calls: number; tokens: number; cost_inr: number };
+      byFeature: Array<{ feature: string; calls: number; cost_inr: number }>;
+      recent: Array<{ id: number; profile_id: string; feature: string; provider: string; est_tokens: number; est_cost_inr: number; created_at: number }>;
+    }>('/api/admin/ai-budget'),
+  adminSaveAIBudget: (budget: { monthlyCapInr: number; enabled: boolean }) =>
+    req<{ budget: { monthlyCapInr: number; enabled: boolean } }>('/api/admin/ai-budget', {
+      method: 'PUT',
+      body: JSON.stringify(budget)
+    }),
+
+  // Razorpay Payments
+  getPaymentPlans: () =>
+    req<{ plans: PaymentPlan[]; razorpayEnabled: boolean; razorpayKeyId: string }>('/api/payments/plans'),
+  createPaymentOrder: (planId: string, profileId?: string) =>
+    req<{ order: { id: string; amount: number; currency: string }; keyId: string; plan: PaymentPlan; paymentId: string }>(
+      '/api/payments/create-order',
+      { method: 'POST', body: JSON.stringify({ planId, profileId }) }
+    ),
+  verifyPayment: (payload: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string; planId?: string; profileId?: string }) =>
+    req<{ ok: boolean; plan: PaymentPlan; expiresAt: number }>('/api/payments/verify', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }),
+  getPaymentHistory: (profileId?: string) =>
+    req<{ payments: PaymentRecord[]; enrollments: Array<{ exam_id: string; plan_id: string; expires_at: number }> }>(
+      `/api/payments/history${profileId ? `?profileId=${encodeURIComponent(profileId)}` : ''}`
+    ),
 
   // Auth (7-day session retention)
   authMe: () => req<AuthState>('/api/auth/me'),
   defaultLogin: (role: 'admin' | 'learner') =>
     req<{ activeProfile: Profile }>('/api/auth/default-login', { method: 'POST', body: JSON.stringify({ role }) }),
-  googleLogin: (email: string, name: string) =>
-    req<{ activeProfile: Profile }>('/api/auth/google', { method: 'POST', body: JSON.stringify({ email, name }) }),
+  googleLogin: (credential: string) =>
+    req<{ activeProfile: Profile; needsOnboarding?: boolean }>('/api/auth/google', { method: 'POST', body: JSON.stringify({ credential }) }),
+  completeOnboarding: (payload: { name: string; exam_id: string; target_date: string; daily_goal_min: number; optional_subject?: string }) =>
+    req<{ profile: Profile }>('/api/auth/onboarding', { method: 'POST', body: JSON.stringify(payload) }),
   logout: () => req<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),
 
   // Admin-only human verification toggle

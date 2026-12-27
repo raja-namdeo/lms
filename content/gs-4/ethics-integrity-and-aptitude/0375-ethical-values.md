@@ -86,9 +86,7 @@ Traditional vs Modern Values
 | May preserve social cohesion and trust within communities | May challenge exclusionary or outdated attitudes and inherited hierarchies |
 | Rooted in lived experience, oral wisdom, and long-standing community norms | Rooted in rational deliberation, constitutional morality, and rights discourse |
 | Risk: can entrench caste, gender, and class-based discrimination if unreformed | Risk: can erode rootedness, community bonds, and ethical restraint if applied uncritically |
-
 | Norm: conformity, deference to elders, and role-based social obligation | Norm: critical reasoning, accountability, equality before law, and personal conscience |
-| --- | --- |
 | Examples: joint family values, caste hierarchy, religious duty (dharma) | Examples: gender equality, RTI, anti-discrimination law, LGBTQ+ rights |
 
 Thinkers

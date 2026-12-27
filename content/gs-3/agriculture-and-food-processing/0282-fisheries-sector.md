@@ -58,7 +58,7 @@ FPI is the vital bridge between agriculture and industry → value addition to f
 ### Case study: sahyadri fpc
 
 - What: Sahyadri Farmer Producer Company, Nashik, Maharashtra → farmer - centric model; 31,000 acres; India's largest exporter of fresh grapes and processed fruits.
-- Impact: 1300 full-time + 4000 seasonal jobs; 95% associated farmers own \<1 ha land; Maharashtra's largest cashew processing facility (300 women employed); sustainable agri practices.
+- Impact: 1300 full-time + 4000 seasonal jobs; 95% associated farmers own <1 ha land; Maharashtra's largest cashew processing facility (300 women employed); sustainable agri practices.
 
 ### Way forward
 

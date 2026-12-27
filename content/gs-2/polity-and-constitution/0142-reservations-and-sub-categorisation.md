@@ -23,7 +23,7 @@ title: Reservations and sub-categorisation
 - 102nd Amendment (2018): NCBC given constitutional status
 - 105th Amendment (2021): Restored States' power to identify OBCs
 - 103rd Amendment (2019): 10% EWS quota — total reservations now 59.5%
-- Creamy layer: Applied to OBCs (\>₹8 lakh/year); NOT to SCs/STs
+- Creamy layer: Applied to OBCs (>₹8 lakh/year); NOT to SCs/STs
 - Rohini Commission (2017-24): Found top 10 OBC communities availed 24.95% of central OBC quota; 983 OBC communities had zero representation
 
 ### Reservation quota at a glance

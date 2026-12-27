@@ -9,9 +9,8 @@ title: Course of the revolt
 
 | Meerut | Mangal Pandey (pre-revolt), Sepoys | Meerut uprising: May 10, 1857 - revolt began; sepoys marched to Delhi |
 | --- | --- | --- |
-
 | Delhi | Bahadur Shah II (symbolic); Bakht Khan (military) | Delhi captured May 11; epicentre of revolt; recaptured by British Sep 1857 |
-| --- | --- | --- |
+
 | Lucknow (Awadh) | Begum Hazrat Mahal; Birjis Qadr (son) | Siege of Lucknow Residency; Campbell relieved it in Nov 1857 |
 | Kanpur | Nana Sahib; Tantia Tope | Massacre of British; Nana Sahib fled to Nepal |
 | Jhansi | Rani Lakshmibai | Fought British; died June 1858 near Gwalior - 'Men rode and I rode' |

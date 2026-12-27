@@ -60,9 +60,7 @@ Successor to HFA. Adopted at Sendai, Japan (March 2015). Core philosophical shif
 | Emphasis | Early warning, institutional capacity | Risk governance, multi-sector integration |
 | Approach | Nation-centric | Multi-level: local to global |
 | Targets | No measurable targets | 7 concrete, time-bound global targets |
-
 | Scope | Natural disasters | All hazards incl. biological, technology, climate |
-| --- | --- | --- |
 | Development link | Limited integration | Explicitly linked to SDGs & Paris Agreement |
 | Reconstruction | Relief-focused | Build Back Better principle |
 

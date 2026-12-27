@@ -254,5 +254,50 @@ export function initSchema(db) {
       svg_html TEXT NOT NULL,
       order_index INTEGER DEFAULT 0
     );
+
+    CREATE TABLE IF NOT EXISTS payments (
+      id TEXT PRIMARY KEY,
+      profile_id TEXT NOT NULL,
+      plan_id TEXT NOT NULL,
+      amount_inr INTEGER NOT NULL,
+      currency TEXT DEFAULT 'INR',
+      razorpay_order_id TEXT DEFAULT '',
+      razorpay_payment_id TEXT DEFAULT '',
+      razorpay_signature TEXT DEFAULT '',
+      status TEXT DEFAULT 'created',
+      created_at INTEGER DEFAULT 0,
+      FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS enrollments (
+      profile_id TEXT NOT NULL,
+      exam_id TEXT NOT NULL,
+      plan_id TEXT NOT NULL,
+      expires_at INTEGER DEFAULT 0,
+      created_at INTEGER DEFAULT 0,
+      PRIMARY KEY (profile_id, exam_id),
+      FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS ai_usage_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      profile_id TEXT DEFAULT '',
+      feature TEXT NOT NULL,
+      provider TEXT DEFAULT '',
+      est_tokens INTEGER DEFAULT 0,
+      est_cost_inr REAL DEFAULT 0,
+      created_at INTEGER DEFAULT 0
+    );
   `);
+
+  // Safe idempotent column migrations for existing toppercompass.db databases
+  const addCol = (table, col, def) => {
+    const cols = db.prepare(`PRAGMA table_info(${table})`).all().map(c => c.name);
+    if (!cols.includes(col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
+  };
+  addCol('profiles', 'email', "TEXT DEFAULT ''");
+  addCol('profiles', 'avatar_url', "TEXT DEFAULT ''");
+  addCol('profiles', 'onboarded', 'INTEGER DEFAULT 1');
+  addCol('profiles', 'is_suspended', 'INTEGER DEFAULT 0');
+  addCol('profiles', 'trial_ends_at', 'INTEGER DEFAULT 0');
 }

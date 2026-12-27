@@ -24,4 +24,4 @@ title: Emile Durkheim in detail
 - **J. D. Douglas (Interpretivist):** Official suicide statistics differ across religions/countries (Catholic families hide suicides → under-reporting!).
 - Over-emphasises consensus/order (**conservatism**); downplays power conflicts (**Marxists**).
 
-<div class="src"><h3>References &amp; Further Reading</h3><ul><li>Anthony Giddens, <em>Capitalism and Modern Social Theory</em>.</li><li>George Ritzer, <em>Classical Sociological Theory</em> — Emile Durkheim.</li></ul></div>
+<div class="src"><h3>References &amp; Further Reading</h3><ul><li><b>Optional Core Texts:</b> IGNOU (ESO/BSO/MSO booklets — <a href="https://egyankosh.ac.in/">eGyanKosh</a>) &amp; standard sociological theory texts.</li><li>Anthony Giddens, <em>Capitalism and Modern Social Theory</em>.</li><li>George Ritzer, <em>Classical Sociological Theory</em> — Emile Durkheim.</li></ul></div>

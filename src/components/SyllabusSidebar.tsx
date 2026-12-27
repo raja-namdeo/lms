@@ -156,14 +156,14 @@ export function SyllabusSidebar({
               className="w-full min-h-[38px] pl-8 pr-2.5 text-xs rounded-lg border tc-border tc-surface tc-ink focus:outline-none focus:ring-2 focus:ring-[#0b2545]/25 focus:border-[#0b2545]"
             />
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <Filter className="w-3 h-3 tc-muted shrink-0" />
             {(['all', 'unread', 'saved'] as const).map(f => (
               <button
                 key={f}
                 type="button"
                 onClick={() => setFilter(f)}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition capitalize ${
+                className={`px-2 py-1 rounded-full text-[11px] font-semibold border transition capitalize ${
                   filter === f
                     ? 'bg-[#0b2545]/10 text-[#0b2545] border-[#0b2545]/30 dark:bg-blue-900/40 dark:text-blue-200'
                     : 'tc-surface tc-muted tc-border'
@@ -172,23 +172,23 @@ export function SyllabusSidebar({
                 {f}
               </button>
             ))}
-            <div className="ml-auto flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={toggleExpandAll}
-                className="text-[11px] font-semibold tc-muted hover:tc-ink transition"
-                title={allExpanded ? 'Collapse all sections' : 'Expand all sections'}
-              >
-                {allExpanded ? 'Collapse' : 'Expand all'}
-              </button>
-              <button
-                type="button"
-                onClick={onGoHome}
-                className="text-[11px] font-semibold text-[#c96a08] hover:underline"
-              >
-                Overview
-              </button>
-            </div>
+          </div>
+          <div className="flex items-center justify-between gap-2 pt-0.5">
+            <button
+              type="button"
+              onClick={toggleExpandAll}
+              className="text-[11px] font-semibold tc-muted hover:tc-ink transition"
+              title={allExpanded ? 'Collapse all sections' : 'Expand all sections'}
+            >
+              {allExpanded ? 'Collapse all' : 'Expand all'}
+            </button>
+            <button
+              type="button"
+              onClick={onGoHome}
+              className="px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 border border-amber-300/70 dark:border-amber-700/60 text-[11px] font-bold text-[#c96a08] dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 transition"
+            >
+              Overview
+            </button>
           </div>
         </div>
 

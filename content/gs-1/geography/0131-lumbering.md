@@ -58,7 +58,7 @@ Forest Products Other Than Timber:
 - Tannin: from barks of some trees → used in conversion of raw hides into leather
 - Palm oil: world's largest consumed oilseed crop; creeper products for handicrafts
 - Medicinal plants: cocaine, morphine, tobacco have origin in trees; forests produce fruits, nuts, spices
-- Lac: produced in India by lac insect on trees (Kusum trees in Jharkhand and Odisha) → used for polishing and medicinal purposes; GOI gives tribals rights over minor forest produce; MSP for \>50 minor forest products → economic empowerment Uses of Timber:
+- Lac: produced in India by lac insect on trees (Kusum trees in Jharkhand and Odisha) → used for polishing and medicinal purposes; GOI gives tribals rights over minor forest produce; MSP for >50 minor forest products → economic empowerment Uses of Timber:
 - As Fuel: Depends on availability of other fuels and degree of govt control over forests
 - As Construction Material: Traditionally most important use after fuel; despite concrete and steel, timber use increasing; uses: shipbuilding, plywood, veneers, fibreboards, matches Raw Material for Pulp and Paper Industry:
 - Most important in terms of value; wood made of lignin and cellulose; aim: extract cellulose from wood

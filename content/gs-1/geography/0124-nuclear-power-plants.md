@@ -15,7 +15,7 @@ title: Nuclear power plants
 - Minimal waste: nuclear fuel is ~1 million times denser than other energy sources Points Against:
 - Typical reactor generates 20-30 tons of high-level nuclear waste annually; no known way to safely dispose → remains radioactive for 250,000 years
 - Mining, milling and enrichment of uranium is energy-intensive → emits CO2 from burning fossil fuels
-- Energy recovery time: 10-18 years (vs wind \<1 year; solar \<3 years)
+- Energy recovery time: 10-18 years (vs wind <1 year; solar <3 years)
 - Thermal pollution from nuclear plants adversely affects marine ecosystems
 
 | Aspect | Nuclear Plant | Thermal Plant | Hydro Plant |
@@ -66,8 +66,8 @@ Mining as a Robber Industry:
 - Scrap iron can be recycled to produce steel → decentralises iron industry Types of Iron Ore:
 - Magnetite (Fe3O4): Highest iron content (~70%); exceptional magnetic properties; Arctic Sweden, Liberia, Magnitogorsk
 - Hematite (Fe2O3): Iron content 50-60%; red ores from sedimentary rocks; Lake Superior (US), Labrador and Quebec (Canada), Venezuela, Minas Gerais (Brazil)
-- Limonite (2Fe2O3.H2O): Brown ore; occurs in thick beds in sedimentary rocks; formed from weathering of iron- bearing rocks; iron content \<50%
-- Siderite (FeCO3): Ash-grey; interbedded with sedimentary/carbonaceous rocks; most important deposits of Jurassic age; England, France, Luxembourg World Distribution (China \> Australia \> Brazil \> India \> Russia \> Ukraine \> South Africa \> US):
+- Limonite (2Fe2O3.H2O): Brown ore; occurs in thick beds in sedimentary rocks; formed from weathering of iron- bearing rocks; iron content <50%
+- Siderite (FeCO3): Ash-grey; interbedded with sedimentary/carbonaceous rocks; most important deposits of Jurassic age; England, France, Luxembourg World Distribution (China > Australia > Brazil > India > Russia > Ukraine > South Africa > US):
 - China: Shen Yang (Manchuria), Wu Han, Tai-yeh, Shan Dong Peninsula
 - Australia: Mainly West Pilbara region, Mounts Goldsworthy; also New South Wales and Tasmania
 - Brazil: World's largest high-grade ore deposit in Caracas region; Minas Gerais in southern Brazilian Highlands

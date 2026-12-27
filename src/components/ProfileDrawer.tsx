@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  BarChart3, Bookmark, BookOpen, Bot, CheckSquare, ClipboardList, Compass,
+  BarChart3, Bookmark, BookOpen, Bot, CheckSquare, ClipboardList, Compass, CreditCard,
   FileDown, Globe2, Home, Plus, Settings, ShieldCheck, SlidersHorizontal,
   UserCircle2, X
 } from 'lucide-react';
@@ -20,6 +20,7 @@ interface Props {
   onCreateProfile: (name: string, role: 'learner' | 'admin') => void;
   onToggleRole: () => void;
   onLogout?: () => void;
+  onOpenPricing?: () => void;
   prefs: ProfilePrefs;
   onUpdatePrefs: (patch: Partial<ProfilePrefs>) => void;
   bookmarkCount: number;
@@ -40,6 +41,7 @@ export function ProfileDrawer({
   onCreateProfile,
   onToggleRole,
   onLogout,
+  onOpenPricing,
   prefs,
   onUpdatePrefs,
   bookmarkCount,
@@ -163,6 +165,16 @@ export function ProfileDrawer({
           </div>
 
           {/* Secondary Tools */}
+          {onOpenPricing && (
+            <button
+              type="button"
+              onClick={() => { onOpenPricing(); onClose(); }}
+              className="w-full px-3 py-2.5 rounded-xl bg-gradient-to-r from-[#c96a08] to-[#d97706] text-white text-xs font-bold flex items-center justify-between shadow-sm hover:opacity-95 transition"
+            >
+              <span className="inline-flex items-center gap-2"><CreditCard className="w-4 h-4" /> Exam Pass &amp; Upgrade</span>
+              <span className="px-2 py-0.5 rounded-full bg-white/20 text-[10px]">₹299+</span>
+            </button>
+          )}
           <div>
             <div className="px-2 pb-1.5 text-[10px] font-extrabold uppercase tracking-wider tc-muted">
               Study Tools &amp; Modules

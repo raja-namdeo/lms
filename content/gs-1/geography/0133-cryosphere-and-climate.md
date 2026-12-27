@@ -39,13 +39,13 @@ Oceans absorb ~90% of excess heat and ~25–30% of CO ₂ emissions – critical
 - India: ~7,517 km coastline; Mumbai, Chennai, Kolkata, Sundarbans at risk; ~40M living in low-elevation coastal zones
 - Indian Ocean region: Bangladesh delta flooding, Sri Lanka coasts, Lakshadweep, Andaman & Nicobar – high exposure Sea Surface Temperature (SST) Rise
 - SST rise → more intense tropical cyclones: warmer oceans fuel stronger winds & precipitation; rapid intensification events increasing
-- Cyclone formation: requires SST \> 26°C; rising SST expands zone of potential cyclogenesis; Bay of Bengal warming faster
+- Cyclone formation: requires SST > 26°C; rising SST expands zone of potential cyclogenesis; Bay of Bengal warming faster
 - Marine heatwaves: prolonged SST anomalies → bleaching, die-offs, species displacement Coral Reefs
 - Bleaching: SST rise of just 1°C above summer max for 4+ weeks → coral expels zooxanthellae → bleaching; prolonged = death
 - Ocean acidification: CO ₂ absorption → H ₂ CO ₃ ; pH dropped from 8.2 to 8.1 (30% more acidic) → dissolves calcium carbonate skeletons
 - Mass bleaching events: Great Barrier Reef (2016, 2017, 2020, 2022) – 4 mass bleachings in 6 years; Gulf of Mannar, Lakshadweep in India
 - Significance: support 25% of marine biodiversity; protect coastlines from wave erosion; fisheries for 500M people Dead Zones (Hypoxic Zones)
-- Definition: areas of ocean with dissolved oxygen \< 2 mg/L → most marine life cannot survive
+- Definition: areas of ocean with dissolved oxygen < 2 mg/L → most marine life cannot survive
 - Causes: nutrient runoff (nitrogen, phosphorus from fertilizers) → algal bloom → decomposition consumes O ₂ (eutrophication)
 - Climate link: warmer water holds less O ₂ ; stratification increases → less mixing; dead zones expanding globally (700+)
 - India: Arabian Sea dead zone – world's largest; Indus, Ganges agriculture runoff contributing

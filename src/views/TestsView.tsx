@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { marked as md } from 'marked';
-import { ArrowLeft, CheckCircle2, ClipboardList, Flag, Play, RotateCcw, Sparkles } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, ClipboardList, Flag, Layers, Play, Printer, RotateCcw, Sparkles } from 'lucide-react';
 import type { MainsPYQ, ModelAnswer, PrelimsPYQ, Profile } from '../types';
 import { api } from '../services/api';
+import { printTestPaper } from '../components/BookletPrintEngine';
 
 interface Props {
   profile: Profile;
@@ -143,43 +144,99 @@ export function TestsView({ profile, onSubmitted }: Props) {
         )}
       </div>
 
-      {/* Prelims Papers by Year */}
-      <section className="tc-surface rounded-2xl p-6 shadow-sm">
-        <h2 className="font-serif font-bold text-lg tc-ink mb-3">Prelims PYQ Papers (2011–2025)</h2>
+      {/* Prelims Papers by Year (All Past 15 Years: 2011–2025) */}
+      <section className="tc-surface rounded-2xl p-4 sm:p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 className="font-serif font-bold text-lg tc-ink">Prelims PYQ Papers (Past 15 Years: 2011–2025)</h2>
+          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
+            {years.length} Years · {bank.prelims.length} Qs
+          </span>
+        </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
-          {years.map(([y, info]) => (
-            <button
-              key={y}
-              type="button"
-              onClick={() =>
-                setActiveTest({
-                  key: `pre:${y}`,
-                  name: `Prelims ${y}`,
-                  kind: 'prelims',
-                  items: bank.prelims.filter(q => q.year_label === y)
-                })
-              }
-              className="p-3 rounded-xl border tc-border tc-surface-alt hover:border-[#0b2545] text-left transition"
-            >
-              <div className="font-bold text-sm tc-ink">{y}</div>
-              <div className="text-[11px] tc-muted">{info.total} Qs · {info.keyed} keyed</div>
-            </button>
-          ))}
+          {years.map(([y, info]) => {
+            const items = bank.prelims.filter(q => q.year_label === y);
+            return (
+              <div key={y} className="p-3 rounded-xl border tc-border tc-surface-alt hover:border-[#0b2545] transition flex flex-col justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveTest({ key: `pre:${y}`, name: `Prelims ${y}`, kind: 'prelims', items })}
+                  className="text-left"
+                >
+                  <div className="font-bold text-sm tc-ink">{y}</div>
+                  <div className="text-[11px] tc-muted">{info.total} Qs · {info.keyed} keyed</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => printTestPaper({ title: `UPSC Prelims PYQ ${y}`, kind: 'prelims', items, includeAnswers: true })}
+                  className="inline-flex items-center justify-center gap-1 py-1 rounded-lg border tc-border tc-surface text-[10px] font-bold tc-soft hover:border-[#0b2545]"
+                  title={`Download ${y} Prelims PDF`}
+                >
+                  <Printer className="w-3 h-3" /> PDF
+                </button>
+              </div>
+            );
+          })}
         </div>
       </section>
 
-      {/* Mains by GS Paper */}
-      <section className="tc-surface rounded-2xl p-6 shadow-sm">
-        <h2 className="font-serif font-bold text-lg tc-ink mb-3">Mains PYQs by GS Paper</h2>
+      {/* Sectional Tests (Subject-Wise Prelims Drills + PDF Download) */}
+      <section className="tc-surface rounded-2xl p-4 sm:p-6 shadow-sm">
+        <h2 className="font-serif font-bold text-lg tc-ink flex items-center gap-2 mb-3">
+          <Layers className="w-5 h-5 text-[#c96a08]" /> Sectional Tests (By Subject)
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          {preSubs.map(sub => {
+            const items = bank.prelims.filter(q => q.subject === sub);
+            return (
+              <div key={sub} className="p-3.5 rounded-xl border tc-border tc-surface-alt flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-semibold text-xs sm:text-sm tc-ink truncate">{sub}</div>
+                  <div className="text-[11px] tc-muted">{items.length} PYQs available</div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTest({ key: `sec:${sub}`, name: `Sectional · ${sub}`, kind: 'prelims', items: shuffle(items).slice(0, 25) })}
+                    className="px-2.5 py-1.5 rounded-lg bg-[#0b2545] text-white text-[11px] font-bold"
+                  >
+                    Start
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => printTestPaper({ title: `Sectional Test — ${sub}`, kind: 'prelims', items: items.slice(0, 40), includeAnswers: true })}
+                    className="p-1.5 rounded-lg border tc-border tc-surface tc-soft hover:border-[#0b2545]"
+                    title={`Print ${sub} Sectional PDF`}
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Mains by GS Paper (ALL Years, No Cap + PDF Download) */}
+      <section className="tc-surface rounded-2xl p-4 sm:p-6 shadow-sm">
+        <h2 className="font-serif font-bold text-lg tc-ink mb-3">Mains PYQs by GS Paper (All Available Years + AI Evaluator)</h2>
         <div className="grid sm:grid-cols-2 gap-3">
           {['GS 1', 'GS 2', 'GS 3', 'GS 4'].map(gs => {
             const gsQs = bank.mains.filter(q => q.paper === gs);
             const yrs = [...new Set(gsQs.map(q => q.year_label))].sort().reverse();
             return (
-              <div key={gs} className="p-4 rounded-xl border tc-border tc-surface-alt">
-                <div className="font-bold text-sm tc-ink mb-2">{gs}</div>
+              <div key={gs} className="p-4 rounded-xl border tc-border tc-surface-alt space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="font-bold text-sm tc-ink">{gs} <span className="text-xs font-normal tc-muted">({gsQs.length} Qs)</span></div>
+                  <button
+                    type="button"
+                    onClick={() => printTestPaper({ title: `UPSC Mains ${gs} PYQ Compilation`, kind: 'mains', items: gsQs, includeAnswers: false })}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border tc-border tc-surface text-[10px] font-bold tc-soft hover:border-[#0b2545]"
+                  >
+                    <Printer className="w-3 h-3" /> All PDF
+                  </button>
+                </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {yrs.slice(0, 10).map(y => (
+                  {yrs.map(y => (
                     <button
                       key={y}
                       type="button"
@@ -291,9 +348,27 @@ function TestRunner({
           </button>
           <h1 className="font-serif text-xl font-bold tc-ink mt-1">{test.name}</h1>
         </div>
-        <span className="px-3 py-1 rounded-full tc-surface border tc-border font-mono text-sm font-bold text-[#0b2545] dark:text-amber-300">
-          {mmss(sec)}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => printTestPaper({ title: test.name, kind: test.kind, items: test.items, includeAnswers: false })}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border tc-border tc-surface text-xs font-semibold tc-soft hover:border-[#0b2545]"
+          >
+            <Printer className="w-3.5 h-3.5" /> Paper PDF
+          </button>
+          {isPre && (
+            <button
+              type="button"
+              onClick={() => printTestPaper({ title: `${test.name} (With Answer Key)`, kind: test.kind, items: test.items, includeAnswers: true })}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border tc-border tc-surface text-xs font-semibold tc-soft hover:border-[#0b2545]"
+            >
+              <Printer className="w-3.5 h-3.5 text-emerald-600" /> Key PDF
+            </button>
+          )}
+          <span className="px-3 py-1 rounded-full tc-surface border tc-border font-mono text-sm font-bold text-[#0b2545] dark:text-amber-300">
+            {mmss(sec)}
+          </span>
+        </div>
       </div>
 
       {submitted && isPre && (

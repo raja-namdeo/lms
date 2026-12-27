@@ -37,7 +37,7 @@ Geomorphic:
 
 1. Plate Movement & Earthquake (Most Common)
 - Most strong earthquakes occur in subduction zones: ocean plate slides under continental plate.
-- Sudden rise or fall of earth's crust → water rises and falls → tsunami waves. 4 conditions for earthquake to cause tsunami: i. Earthquake must occur beneath the ocean or cause material to slide into ocean. ii. Earthquake must be strong: at least magnitude 6.5 on Richter Scale. iii. Earthquake must rupture Earth's surface at shallow depth (\<70 km below surface).
+- Sudden rise or fall of earth's crust → water rises and falls → tsunami waves. 4 conditions for earthquake to cause tsunami: i. Earthquake must occur beneath the ocean or cause material to slide into ocean. ii. Earthquake must be strong: at least magnitude 6.5 on Richter Scale. iii. Earthquake must rupture Earth's surface at shallow depth (<70 km below surface).
 - Impact health of population by altering climatic conditions.
 
 ### Tsunami

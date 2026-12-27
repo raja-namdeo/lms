@@ -16,4 +16,4 @@ title: Challenges of transformation
 4. **Rising Inequality &amp; Informality:** Invest in **universal public health &amp; quality schooling**, progressive taxation, and portable social security.
 5. **Ecological Crisis:** Climate justice protects poorest coastal/rural communities first — blending **renewable transition with decentralised livelihoods**.
 
-<div class="src"><h3>References &amp; Further Reading</h3><ul><li>Jean Drèze &amp; Amartya Sen, <em>An Uncertain Glory</em>.</li><li>Yogendra Singh, <em>Culture Change in India</em>.</li></ul></div>
+<div class="src"><h3>References &amp; Further Reading</h3><ul><li><b>Optional Core Texts:</b> IGNOU (ESO/BSO/MSO booklets — <a href="https://egyankosh.ac.in/">eGyanKosh</a>) &amp; standard sociological theory texts.</li><li>Jean Drèze &amp; Amartya Sen, <em>An Uncertain Glory</em>.</li><li>Yogendra Singh, <em>Culture Change in India</em>.</li></ul></div>

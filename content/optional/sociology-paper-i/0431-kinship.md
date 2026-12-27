@@ -19,4 +19,4 @@ title: Kinship
 ### Contemporary Trends
 - Dual-earner nuclear households, rising divorce/remarriage (**reconstituted families**), delayed marriage, single-person households, live-in arrangements, and **same-sex family debates** — showing family is *adapting*, not dying.
 
-<div class="src"><h3>References &amp; Further Reading</h3><ul><li>Haralambos &amp; Holborn — Families and Households.</li><li>Robin Fox, <em>Kinship and Marriage</em>.</li></ul></div>
+<div class="src"><h3>References &amp; Further Reading</h3><ul><li><b>Optional Core Texts:</b> IGNOU (ESO/BSO/MSO booklets — <a href="https://egyankosh.ac.in/">eGyanKosh</a>) &amp; standard sociological theory texts.</li><li>Haralambos &amp; Holborn — Families and Households.</li><li>Robin Fox, <em>Kinship and Marriage</em>.</li></ul></div>

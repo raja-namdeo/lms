@@ -116,9 +116,7 @@ Contemporary relevance:
 | Postmodernism | Truth & meaning are shaped by language and power; question dominant narratives. | “Fake news” & alternative facts; media literacy and disinformation. |
 | Feminist Philosophy | Exposes how traditional ethics excluded women; ethics of care. | #MeToo, gender diversity at work, equal-pay debates. |
 | Environmental Philosophy | Humans and nature are interconnected; duty of stewardship. | Climate change, sustainability, rights of nature. |
-
 | Hans Jonas → Imperative of Responsibility | Modern tech demands a future-oriented ethics protecting unborn generations. | Intergenerational equity, carbon budgets, COP negotiations. |
-| --- | --- | --- |
 | Just War Theory (Aquinas, Walzer) | War must meet just cause, proportionality & discrimination (jus in bello). | Gaza & Ukraine; AI-driven autonomous weapons & civilian harm. |
 | Neuro- & Global Philosophy | Mind, consciousness and cross-cultural dialogue. | Neuro-rights, AI consciousness, ethics across civilisations. |
 

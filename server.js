@@ -5,6 +5,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { getDb, ROOT } from './db/database.js';
 import { runSeed } from './db/seed.js';
+import { isTursoConfigured, tursoPing } from './db/turso.js';
 
 // Zero-dependency .env loader (does not overwrite already-set process.env vars)
 function loadEnv() {
@@ -26,7 +27,79 @@ const SESSION_SECRET = process.env.SESSION_SECRET || 'toppercompass-dev-secret-p
 const SESSION_MAX_AGE = Number(process.env.SESSION_MAX_AGE_SEC || 604800); // 7 days = 604800 seconds
 const ENABLE_DEFAULT_LOGIN = String(process.env.ENABLE_DEFAULT_LOGIN ?? 'true').toLowerCase() === 'true';
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
+const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || '';
+const RAZORPAY_KEY_ID = process.env.RAZORPAY_KEY_ID || '';
+const RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET || '';
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+const ALLOWED_ORIGINS = new Set([
+  'https://lms-chi-three.vercel.app',
+  'https://toppercompass-lms.onrender.com',
+  'http://localhost:5173',
+  'http://localhost:3000',
+  process.env.FRONTEND_URL || ''
+].filter(Boolean));
+
+const PAYMENT_PLANS = [
+  {
+    id: 'upsc-cse-pro',
+    exam_id: 'upsc-cse',
+    title: 'UPSC CSE Complete Pass',
+    price_inr: 499,
+    duration_days: 365,
+    badge: 'Most Popular',
+    features: ['All GS 1–4, Essay & Sociology Optional notes', '15 Years Prelims & Mains PYQ Bank', 'AI Mains Answer Evaluator & Maps', 'A4 Booklet & Mock PDF Downloads']
+  },
+  {
+    id: 'mppsc-sse-pro',
+    exam_id: 'mppsc-sse',
+    title: 'MPPSC SSE Complete Pass',
+    price_inr: 399,
+    duration_days: 365,
+    badge: 'State PSC',
+    features: ['Complete MPPSC Mains & Prelims syllabus', 'MP Special notes & revision tables', 'AI Mentor & Answer Evaluator', 'A4 Booklet PDF Exports']
+  },
+  {
+    id: 'rrb-sm-pro',
+    exam_id: 'rrb-sm',
+    title: 'RRB Station Master Pass',
+    price_inr: 299,
+    duration_days: 365,
+    badge: 'Value Pack',
+    features: ['CBT-1, CBT-2 & CBAT structured modules', 'High-yield static GK & reasoning notes', 'Mock drills & instant scoring', 'Offline PWA & PDF exports']
+  },
+  {
+    id: 'all-access-pro',
+    exam_id: 'all',
+    title: 'All-Access Ranker Bundle',
+    price_inr: 699,
+    duration_days: 365,
+    badge: 'Best Value',
+    features: ['Unlocks UPSC CSE + MPPSC + RRB Station Master', 'Priority AI Evaluator & Concept Maps', 'All Booklet, PYQ & Sectional PDF downloads', '1 Full Year of Updates']
+  },
+  {
+    id: 'test-1rs',
+    exam_id: 'all',
+    title: '₹1 Payment Verification Pass',
+    price_inr: 1,
+    duration_days: 7,
+    badge: 'Test ₹1',
+    features: ['Live ₹1 Razorpay checkout verification', 'Instant HMAC-SHA256 signature test', 'Appears in Admin Console → Payments', 'Grants 7-day All-Access preview pass']
+  }
+];
+
+function corsHeaders(req) {
+  const origin = req.headers.origin || '';
+  if (!origin) return {};
+  if (ALLOWED_ORIGINS.has(origin) || /\.vercel\.app$/i.test(origin)) {
+    return {
+      'Access-Control-Allow-Origin': origin,
+      'Access-Control-Allow-Credentials': 'true',
+      'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type,Authorization'
+    };
+  }
+  return {};
+}
 
 const db = getDb();
 runSeed({ force: false });
@@ -48,6 +121,28 @@ const send = (res, code, data, headers = {}) => {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers });
   res.end(JSON.stringify(data));
 };
+
+function logAIUsage(profileId, feature, provider, promptText = '', outputText = '') {
+  try {
+    const estTokens = Math.max(50, Math.round((String(promptText).length + String(outputText).length) / 4));
+    const estCostInr = Number(((estTokens / 1000) * 0.04).toFixed(4)); // approx blend INR/1k tokens
+    db.prepare('INSERT INTO ai_usage_log (profile_id, feature, provider, est_tokens, est_cost_inr, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(profileId || '', feature, String(provider || 'offline'), estTokens, estCostInr, Date.now());
+  } catch {}
+}
+
+function checkAIBudget() {
+  const budget = getSetting('ai_budget', { monthlyCapInr: 500, enabled: true });
+  if (budget.enabled === false) return { allowed: false, reason: 'AI features are currently paused by Admin.' };
+  const monthStart = new Date();
+  monthStart.setDate(1);
+  monthStart.setHours(0, 0, 0, 0);
+  const spent = db.prepare('SELECT COALESCE(SUM(est_cost_inr), 0) as s FROM ai_usage_log WHERE created_at >= ?').get(monthStart.getTime()).s || 0;
+  if (budget.monthlyCapInr > 0 && spent >= budget.monthlyCapInr) {
+    return { allowed: false, reason: `Monthly AI budget cap (₹${budget.monthlyCapInr}) reached. Admin can raise it in Admin → AI Budget.` };
+  }
+  return { allowed: true, spent, cap: budget.monthlyCapInr };
+}
 
 // HMAC-signed 7-day session tokens
 function signSession(profileId, role) {
@@ -77,7 +172,8 @@ function readSession(req) {
 }
 
 function sessionCookieHeader(token, maxAge = SESSION_MAX_AGE) {
-  return `tc_sid=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
+  const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.RENDER);
+  return `tc_sid=${token}; Path=/; HttpOnly; SameSite=${isProd ? 'None; Secure' : 'Lax'}; Max-Age=${maxAge}`;
 }
 
 const mimeTypes = {
@@ -155,49 +251,109 @@ function getChapterWithBlocks(id) {
   return { ...ch, blocks };
 }
 
+function extractValidKey(raw, pattern) {
+  if (!raw) return '';
+  const cleaned = String(raw).replace(/[\r\n\t]/g, ' ').replace(/^['"]|['"]$/g, '').replace(/^Bearer\s+/i, '').trim();
+  if (!cleaned) return '';
+  const tokens = cleaned.split(/[\s,;]+/).map(t => t.replace(/^['"]|['"]$/g, '').trim()).filter(Boolean);
+  if (pattern) {
+    const matched = tokens.find(t => pattern.test(t));
+    return matched || '';
+  }
+  return tokens[0] || '';
+}
+
+function getCandidateOpenRouterKeys(cfg) {
+  const rawList = [cfg?.apiKey, process.env.OPENROUTER_API_KEY];
+  const valid = [];
+  for (const r of rawList) {
+    const k = extractValidKey(r, /^sk-or-v1-[a-zA-Z0-9_-]{20,}$|^sk-[a-zA-Z0-9_-]{20,}$/);
+    if (k && /^sk-/i.test(k) && !valid.includes(k)) valid.push(k);
+  }
+  return valid;
+}
+
+function maskKey(k) {
+  if (!k) return '';
+  if (k.length <= 10) return '•••';
+  return `${k.slice(0, 8)}…${k.slice(-4)}`;
+}
+
+function isAuthErrorMsg(msg) {
+  return /missing authentication header|unauthorized|invalid.*api.?key|no cookie auth|401/i.test(String(msg || ''));
+}
+
 async function callConfiguredAI(messages, { useReasoning = false, temperature = 0.35 } = {}) {
   const cfg = getSetting('ai_config', {});
-  const orKey = cfg.apiKey || process.env.OPENROUTER_API_KEY || '';
-  const openaiKey = process.env.OPENAI_API_KEY || '';
-  const geminiKey = process.env.GEMINI_API_KEY || '';
+  const orKeys = getCandidateOpenRouterKeys(cfg);
+  const openaiKey = extractValidKey(process.env.OPENAI_API_KEY, /^sk-[a-zA-Z0-9_-]{20,}$/);
+  const geminiKey = extractValidKey(process.env.GEMINI_API_KEY, /^AIza[a-zA-Z0-9_-]{20,}$/);
+  const model = useReasoning
+    ? (cfg.reasoningModel || 'deepseek/deepseek-r1')
+    : (cfg.model || process.env.DEFAULT_AI_MODEL || 'deepseek/deepseek-chat');
+  const endpoint = String(cfg.endpoint || 'https://openrouter.ai/api/v1/chat/completions').trim()
+    || 'https://openrouter.ai/api/v1/chat/completions';
 
-  if (orKey) {
-    const model = useReasoning ? (cfg.reasoningModel || 'deepseek/deepseek-r1') : (cfg.model || process.env.DEFAULT_AI_MODEL || 'deepseek/deepseek-chat');
-    const r = await fetch(cfg.endpoint || 'https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${orKey}`, 'X-Title': 'Toppercompass LMS' },
-      body: JSON.stringify({ model, temperature, messages })
-    });
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.error?.message || 'OpenRouter error');
-    return { text: j.choices?.[0]?.message?.content || '', provider: `OpenRouter (${model})` };
+  for (const orKey of orKeys) {
+    try {
+      const r = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${orKey}`,
+          'HTTP-Referer': process.env.FRONTEND_URL || 'https://lms-chi-three.vercel.app',
+          'X-Title': 'Toppercompass LMS'
+        },
+        body: JSON.stringify({ model, temperature, messages })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        const errMsg = j.error?.message || `OpenRouter HTTP ${r.status}`;
+        if (isAuthErrorMsg(errMsg)) {
+          console.warn(`[AI] Skipping invalid/rejected OpenRouter key (${maskKey(orKey)}): ${errMsg}`);
+          continue;
+        }
+        throw new Error(errMsg);
+      }
+      return { text: j.choices?.[0]?.message?.content || '', provider: `OpenRouter (${model})` };
+    } catch (e) {
+      console.warn('[AI] OpenRouter fallback:', e.message);
+    }
   }
 
-  if (openaiKey) {
-    const r = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${openaiKey}` },
-      body: JSON.stringify({ model: 'gpt-4o-mini', temperature, messages })
-    });
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.error?.message || 'OpenAI error');
-    return { text: j.choices?.[0]?.message?.content || '', provider: 'OpenAI (gpt-4o-mini)' };
+  if (openaiKey && /^sk-/i.test(openaiKey)) {
+    try {
+      const r = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${openaiKey}` },
+        body: JSON.stringify({ model: 'gpt-4o-mini', temperature, messages })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error?.message || `OpenAI HTTP ${r.status}`);
+      return { text: j.choices?.[0]?.message?.content || '', provider: 'OpenAI (gpt-4o-mini)' };
+    } catch (e) {
+      console.warn('[AI] OpenAI fallback:', e.message);
+    }
   }
 
   if (geminiKey) {
-    const promptText = messages.map(m => `${m.role.toUpperCase()}: ${m.content}`).join('\n\n');
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${geminiKey}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
-    });
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.error?.message || 'Gemini error');
-    const text = j.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    return { text, provider: 'Google Gemini' };
+    try {
+      const promptText = messages.map(m => `${m.role.toUpperCase()}: ${m.content}`).join('\n\n');
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${geminiKey}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error?.message || `Gemini HTTP ${r.status}`);
+      const text = j.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      return { text, provider: 'Google Gemini' };
+    } catch (e) {
+      console.warn('[AI] Gemini fallback:', e.message);
+    }
   }
 
-  return null; // Signals caller to return helpful offline preview
+  return null; // Signals caller to return helpful offline preview (never raw 401 header error)
 }
 
 function handleApi(req, res, urlObj) {
@@ -215,6 +371,8 @@ function handleApi(req, res, urlObj) {
         enableDefaultLogin: ENABLE_DEFAULT_LOGIN,
         googleEnabled: !!GOOGLE_CLIENT_ID,
         googleClientId: GOOGLE_CLIENT_ID,
+        razorpayEnabled: Boolean(RAZORPAY_KEY_ID && RAZORPAY_KEY_SECRET),
+        razorpayKeyId: RAZORPAY_KEY_ID,
         sessionMaxAgeSec: SESSION_MAX_AGE
       });
     }
@@ -236,24 +394,163 @@ function handleApi(req, res, urlObj) {
     if (p === '/api/auth/google' && method === 'POST') {
       if (!GOOGLE_CLIENT_ID) {
         return send(res, 501, {
-          error: 'Google OAuth is not configured yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env to enable.'
+          error: 'Google OAuth is not configured yet. Add GOOGLE_CLIENT_ID (and optionally GOOGLE_CLIENT_SECRET) in Render/local .env.'
         });
       }
-      const { email = '', name = '' } = await readBody(req);
-      const role = ADMIN_EMAILS.includes(String(email).toLowerCase()) ? 'admin' : 'learner';
-      const id = `google-${crypto.createHash('sha1').update(String(email)).digest('hex').slice(0, 12)}`;
-      const exists = db.prepare('SELECT * FROM profiles WHERE id = ?').get(id);
-      if (!exists) {
-        db.prepare(`INSERT INTO profiles (id, name, role, avatar_color, daily_goal_min, exam_id, target_date, xp, prefs_json, created_at) VALUES (?, ?, ?, '#0B2545', 120, 'upsc-cse', '2027-05-23', 0, '{}', ?)`)
-          .run(id, String(name || email.split('@')[0] || 'Scholar'), role, Date.now());
+      const body = await readBody(req);
+      let email = '';
+      let name = '';
+      let avatarUrl = '';
+
+      if (body.credential || body.idToken) {
+        const idToken = String(body.credential || body.idToken);
+        const vr = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
+        const info = await vr.json();
+        if (!vr.ok || !info.email) {
+          return send(res, 401, { error: info.error_description || 'Invalid Google sign-in token.' });
+        }
+        if (info.aud && info.aud !== GOOGLE_CLIENT_ID) {
+          return send(res, 401, { error: 'Google token audience mismatch.' });
+        }
+        email = String(info.email).trim().toLowerCase();
+        name = String(info.name || info.given_name || email.split('@')[0]);
+        avatarUrl = String(info.picture || '');
+      } else {
+        return send(res, 400, { error: 'Google ID token (credential) is required. Sign in using the Google button.' });
       }
-      const prof = formatProfile(db.prepare('SELECT * FROM profiles WHERE id = ?').get(id));
+
+      const isAdminEmail = ADMIN_EMAILS.includes(email);
+      const id = `google-${crypto.createHash('sha1').update(email).digest('hex').slice(0, 12)}`;
+      const exists = db.prepare('SELECT * FROM profiles WHERE id = ? OR lower(email) = ?').get(id, email);
+      if (!exists) {
+        const role = isAdminEmail ? 'admin' : 'learner';
+        const prefs = JSON.stringify({ theme: 'ivory', font: 'serif', fontSize: 16, width: 'normal' });
+        const trialEndsAt = Date.now() + 7 * 864e5; // 7-day free trial!
+        db.prepare(`INSERT INTO profiles (id, name, email, avatar_url, role, avatar_color, daily_goal_min, exam_id, target_date, xp, onboarded, trial_ends_at, prefs_json, created_at) VALUES (?, ?, ?, ?, ?, '#0B2545', 120, 'upsc-cse', '2027-05-23', 0, 0, ?, ?, ?)`)
+          .run(id, name, email, avatarUrl, role, trialEndsAt, prefs, Date.now());
+      } else {
+        if (exists.is_suspended) {
+          return send(res, 403, { error: 'This account has been suspended by Admin.' });
+        }
+        db.prepare('UPDATE profiles SET email = ?, avatar_url = COALESCE(NULLIF(?, ""), avatar_url), role = ? WHERE id = ?')
+          .run(email, avatarUrl, isAdminEmail ? 'admin' : exists.role, exists.id);
+      }
+      const targetId = exists ? exists.id : id;
+      setSetting('active_profile_id', targetId);
+      const prof = formatProfile(db.prepare('SELECT * FROM profiles WHERE id = ?').get(targetId));
       const token = signSession(prof.id, prof.role);
-      return send(res, 200, { activeProfile: prof }, { 'Set-Cookie': sessionCookieHeader(token) });
+      return send(res, 200, { activeProfile: prof, needsOnboarding: !prof.onboarded }, { 'Set-Cookie': sessionCookieHeader(token) });
+    }
+
+    if (p === '/api/auth/onboarding' && method === 'POST') {
+      const b = await readBody(req);
+      const pid = sess?.pid || b.profileId;
+      const prof = db.prepare('SELECT * FROM profiles WHERE id = ?').get(pid);
+      if (!prof) return send(res, 404, { error: 'Profile not found' });
+      const nextName = String(b.name || prof.name).trim().slice(0, 40);
+      const nextExam = String(b.exam_id || prof.exam_id || 'upsc-cse');
+      const nextDate = String(b.target_date || prof.target_date || '2027-05-23');
+      const nextGoal = Math.max(15, Math.min(720, Number(b.daily_goal_min) || 120));
+      const nextPrefs = { ...parseJson(prof.prefs_json, {}), optional_subject: String(b.optional_subject || '') };
+      db.prepare('UPDATE profiles SET name = ?, exam_id = ?, target_date = ?, daily_goal_min = ?, onboarded = 1, prefs_json = ? WHERE id = ?')
+        .run(nextName, nextExam, nextDate, nextGoal, JSON.stringify(nextPrefs), prof.id);
+      const updated = formatProfile(db.prepare('SELECT * FROM profiles WHERE id = ?').get(prof.id));
+      return send(res, 200, { profile: updated });
     }
 
     if (p === '/api/auth/logout' && method === 'POST') {
       return send(res, 200, { ok: true }, { 'Set-Cookie': sessionCookieHeader('', 0) });
+    }
+
+    // ---- HEALTH & DB STATUS ----
+    if (p === '/api/health' && method === 'GET') {
+      return send(res, 200, {
+        ok: true,
+        db: isTursoConfigured() ? 'turso-configured' : 'local-sqlite',
+        googleEnabled: !!GOOGLE_CLIENT_ID,
+        razorpayEnabled: Boolean(RAZORPAY_KEY_ID && RAZORPAY_KEY_SECRET),
+        uptimeSec: Math.round(process.uptime())
+      });
+    }
+
+    // ---- RAZORPAY PAYMENT GATEWAY ----
+    if (p === '/api/payments/plans' && method === 'GET') {
+      return send(res, 200, {
+        plans: PAYMENT_PLANS,
+        razorpayEnabled: Boolean(RAZORPAY_KEY_ID && RAZORPAY_KEY_SECRET),
+        razorpayKeyId: RAZORPAY_KEY_ID
+      });
+    }
+
+    if (p === '/api/payments/create-order' && method === 'POST') {
+      const { planId, profileId } = await readBody(req);
+      const plan = PAYMENT_PLANS.find(x => x.id === planId);
+      if (!plan) return send(res, 400, { error: 'Invalid plan selected.' });
+      const pid = sess?.pid || profileId;
+      if (!pid) return send(res, 401, { error: 'Sign in first to purchase a plan.' });
+
+      if (!RAZORPAY_KEY_ID || !RAZORPAY_KEY_SECRET) {
+        return send(res, 501, {
+          error: 'Razorpay is not configured yet. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in .env to enable live ₹ payments.',
+          plan
+        });
+      }
+
+      const authHeader = 'Basic ' + Buffer.from(`${RAZORPAY_KEY_ID}:${RAZORPAY_KEY_SECRET}`).toString('base64');
+      const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
+        method: 'POST',
+        headers: { Authorization: authHeader, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          amount: plan.price_inr * 100, // paise
+          currency: 'INR',
+          receipt: `tc_${Date.now().toString(36)}`,
+          notes: { plan_id: plan.id, exam_id: plan.exam_id, profile_id: pid }
+        })
+      });
+      const order = await rzpRes.json();
+      if (!rzpRes.ok || !order.id) {
+        return send(res, 502, { error: order.error?.description || 'Failed to create Razorpay order.' });
+      }
+      const payId = `pay-${Date.now().toString(36)}-${crypto.randomBytes(2).toString('hex')}`;
+      db.prepare('INSERT INTO payments (id, profile_id, plan_id, amount_inr, currency, razorpay_order_id, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(payId, pid, plan.id, plan.price_inr, 'INR', order.id, 'created', Date.now());
+      return send(res, 201, { order, keyId: RAZORPAY_KEY_ID, plan, paymentId: payId });
+    }
+
+    if (p === '/api/payments/verify' && method === 'POST') {
+      const { razorpay_order_id, razorpay_payment_id, razorpay_signature, planId, profileId } = await readBody(req);
+      if (!RAZORPAY_KEY_SECRET) return send(res, 501, { error: 'Razorpay secret not configured.' });
+      const expectedSig = crypto
+        .createHmac('sha256', RAZORPAY_KEY_SECRET)
+        .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+        .digest('hex');
+      if (expectedSig !== razorpay_signature) {
+        db.prepare('UPDATE payments SET status = ? WHERE razorpay_order_id = ?').run('failed', String(razorpay_order_id));
+        return send(res, 400, { error: 'Payment signature verification failed.' });
+      }
+      const payRow = db.prepare('SELECT * FROM payments WHERE razorpay_order_id = ?').get(String(razorpay_order_id));
+      const plan = PAYMENT_PLANS.find(x => x.id === (payRow?.plan_id || planId));
+      const pid = payRow?.profile_id || sess?.pid || profileId;
+      const now = Date.now();
+      const expiresAt = now + (plan?.duration_days || 365) * 864e5;
+      db.prepare('UPDATE payments SET razorpay_payment_id = ?, razorpay_signature = ?, status = ? WHERE razorpay_order_id = ?')
+        .run(String(razorpay_payment_id), String(razorpay_signature), 'paid', String(razorpay_order_id));
+
+      const examIds = plan?.exam_id === 'all' ? ['upsc-cse', 'mppsc-sse', 'rrb-sm'] : [plan?.exam_id || 'upsc-cse'];
+      for (const exId of examIds) {
+        db.prepare(`
+          INSERT INTO enrollments (profile_id, exam_id, plan_id, expires_at, created_at) VALUES (?, ?, ?, ?, ?)
+          ON CONFLICT(profile_id, exam_id) DO UPDATE SET plan_id = excluded.plan_id, expires_at = excluded.expires_at
+        `).run(pid, exId, plan?.id || 'upsc-cse-pro', expiresAt, now);
+      }
+      return send(res, 200, { ok: true, plan, expiresAt });
+    }
+
+    if (p === '/api/payments/history' && method === 'GET') {
+      const pid = sess?.pid || urlObj.searchParams.get('profileId') || '';
+      const payments = db.prepare('SELECT * FROM payments WHERE profile_id = ? ORDER BY created_at DESC LIMIT 30').all(pid);
+      const enrollments = db.prepare('SELECT * FROM enrollments WHERE profile_id = ?').all(pid);
+      return send(res, 200, { payments, enrollments });
     }
 
     // ---- BOOTSTRAP ----
@@ -271,16 +568,49 @@ function handleApi(req, res, urlObj) {
         modelAnswers: db.prepare('SELECT COUNT(*) as c FROM model_answers').get().c,
         maps: db.prepare('SELECT COUNT(*) as c FROM atlas_maps').get().c
       };
-      const aiConfig = getSetting('ai_config', {});
+      const rawAiCfg = getSetting('ai_config', {});
+      const envKey = extractValidKey(process.env.OPENROUTER_API_KEY, /^sk-/i);
+      const dbKey = extractValidKey(rawAiCfg.apiKey, /^sk-/i);
+      const aiConfig = {
+        ...rawAiCfg,
+        apiKey: '',
+        hasValidKey: Boolean(dbKey || envKey || process.env.OPENAI_API_KEY || process.env.GEMINI_API_KEY),
+        keyPreview: maskKey(dbKey || envKey),
+        dbKeyMalformed: Boolean(String(rawAiCfg.apiKey || '').trim()) && !/^sk-/i.test(String(rawAiCfg.apiKey || '').trim())
+      };
+      // Ensure every non-admin profile has a 7-day trial window initialized if missing
+      let trialEndsAt = activeProfile?.trial_ends_at || 0;
+      if (activeProfile && !trialEndsAt && activeProfile.role !== 'admin') {
+        trialEndsAt = Date.now() + 7 * 864e5;
+        db.prepare('UPDATE profiles SET trial_ends_at = ? WHERE id = ?').run(trialEndsAt, activeProfile.id);
+        activeProfile.trial_ends_at = trialEndsAt;
+      }
+      const enrollments = activeProfile
+        ? db.prepare('SELECT exam_id, plan_id, expires_at FROM enrollments WHERE profile_id = ? AND expires_at > ?').all(activeProfile.id, Date.now())
+        : [];
+      const isAdminRole = activeProfile?.role === 'admin';
+      const trialActive = !isAdminRole && trialEndsAt > Date.now();
+      const trialDaysLeft = trialActive ? Math.max(1, Math.ceil((trialEndsAt - Date.now()) / 864e5)) : 0;
+      const access = {
+        isAdmin: isAdminRole,
+        trialActive,
+        trialDaysLeft,
+        trialEndsAt,
+        paidExams: enrollments.map(e => e.exam_id),
+        hasFullAccess: isAdminRole || trialActive || enrollments.length > 0
+      };
       const planMarkdown = getSetting('plan_markdown', '');
       const resourcesText = getSetting('resources_text', '');
       const auth = {
         authenticated: !!sess,
         enableDefaultLogin: ENABLE_DEFAULT_LOGIN,
         googleEnabled: !!GOOGLE_CLIENT_ID,
+        googleClientId: GOOGLE_CLIENT_ID,
+        razorpayEnabled: Boolean(RAZORPAY_KEY_ID && RAZORPAY_KEY_SECRET),
+        razorpayKeyId: RAZORPAY_KEY_ID,
         sessionMaxAgeSec: SESSION_MAX_AGE
       };
-      return send(res, 200, { profiles, activeProfile, exams, papers, state, counts, aiConfig, planMarkdown, resourcesText, auth });
+      return send(res, 200, { profiles, activeProfile, exams, papers, state, counts, aiConfig, planMarkdown, resourcesText, auth, access });
     }
 
     // ---- PROFILES ----
@@ -293,8 +623,9 @@ function handleApi(req, res, urlObj) {
       const colors = ['#0B2545', '#134E4A', '#7C2D12', '#312E81', '#1E3A5F'];
       const color = colors[Math.floor(Math.random() * colors.length)];
       const prefs = JSON.stringify({ theme: 'ivory', font: 'serif', fontSize: 16, width: 'normal' });
-      db.prepare(`INSERT INTO profiles (id, name, role, avatar_color, daily_goal_min, exam_id, target_date, xp, prefs_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`)
-        .run(id, name, role, color, Number(b.daily_goal_min) || 120, b.exam_id || 'upsc-cse', b.target_date || '2027-05-23', prefs, Date.now());
+      const trialEndsAt = role === 'admin' ? 0 : Date.now() + 7 * 864e5;
+      db.prepare(`INSERT INTO profiles (id, name, role, avatar_color, daily_goal_min, exam_id, target_date, xp, onboarded, trial_ends_at, prefs_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?)`)
+        .run(id, name, role, color, Number(b.daily_goal_min) || 120, b.exam_id || 'upsc-cse', b.target_date || '2027-05-23', trialEndsAt, prefs, Date.now());
       setSetting('active_profile_id', id);
       const profile = formatProfile(db.prepare('SELECT * FROM profiles WHERE id = ?').get(id));
       const token = signSession(profile.id, profile.role);
@@ -395,9 +726,32 @@ function handleApi(req, res, urlObj) {
       if (!q) return send(res, 200, { results: [] });
       const like = `%${q}%`;
       const sql = examId
-        ? `SELECT DISTINCT c.id, c.exam_id, c.paper_title, c.subject, c.unit, c.title, c.subtitle, c.is_verified FROM chapters c LEFT JOIN content_blocks b ON b.chapter_id = c.id WHERE c.exam_id = ? AND (c.title LIKE ? OR c.subject LIKE ? OR c.unit LIKE ? OR b.body LIKE ?) LIMIT 35`
-        : `SELECT DISTINCT c.id, c.exam_id, c.paper_title, c.subject, c.unit, c.title, c.subtitle, c.is_verified FROM chapters c LEFT JOIN content_blocks b ON b.chapter_id = c.id WHERE (c.title LIKE ? OR c.subject LIKE ? OR c.unit LIKE ? OR b.body LIKE ?) LIMIT 35`;
-      const rows = examId ? db.prepare(sql).all(examId, like, like, like, like) : db.prepare(sql).all(like, like, like, like);
+        ? `SELECT c.id, c.exam_id, c.paper_title, c.subject, c.unit, c.title, c.subtitle, c.is_verified,
+                  GROUP_CONCAT(b.body, ' ') as all_body
+           FROM chapters c LEFT JOIN content_blocks b ON b.chapter_id = c.id
+           WHERE c.exam_id = ? AND (c.title LIKE ? OR c.subject LIKE ? OR c.unit LIKE ? OR b.body LIKE ?)
+           GROUP BY c.id LIMIT 35`
+        : `SELECT c.id, c.exam_id, c.paper_title, c.subject, c.unit, c.title, c.subtitle, c.is_verified,
+                  GROUP_CONCAT(b.body, ' ') as all_body
+           FROM chapters c LEFT JOIN content_blocks b ON b.chapter_id = c.id
+           WHERE (c.title LIKE ? OR c.subject LIKE ? OR c.unit LIKE ? OR b.body LIKE ?)
+           GROUP BY c.id LIMIT 35`;
+      const raw = examId ? db.prepare(sql).all(examId, like, like, like, like) : db.prepare(sql).all(like, like, like, like);
+      const ql = q.toLowerCase();
+      const rows = raw.map(r => {
+        const plain = String(r.all_body || '').replace(/<[^>]+>/g, ' ').replace(/[#*`_|>]/g, ' ').replace(/\s+/g, ' ').trim();
+        const idx = plain.toLowerCase().indexOf(ql);
+        let snippet = '';
+        if (idx >= 0) {
+          const start = Math.max(0, idx - 65);
+          const end = Math.min(plain.length, idx + q.length + 115);
+          snippet = (start > 0 ? '…' : '') + plain.slice(start, end) + (end < plain.length ? '…' : '');
+        } else if (plain) {
+          snippet = plain.slice(0, 140) + (plain.length > 140 ? '…' : '');
+        }
+        const { all_body, ...meta } = r;
+        return { ...meta, snippet };
+      });
       return send(res, 200, { results: rows });
     }
 
@@ -458,14 +812,50 @@ function handleApi(req, res, urlObj) {
     if (chMatch && method === 'GET') {
       const ch = getChapterWithBlocks(decodeURIComponent(chMatch[1]));
       if (!ch) return send(res, 404, { error: 'Chapter not found' });
-      const kw = ch.title.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length >= 4 && !['with', 'from', 'that', 'this', 'indian', 'india', 'paper', 'role', 'overview', 'their'].includes(w)).slice(0, 4);
+      // Weighted relevance PYQ matching (subject-priority + title phrase + distinctive terms)
+      const STOP = new Set([
+        'with', 'from', 'that', 'this', 'indian', 'india', 'paper', 'role', 'overview', 'their',
+        'into', 'about', 'after', 'before', 'under', 'over', 'between', 'through', 'during',
+        'challenges', 'issues', 'impact', 'causes', 'response', 'measures', 'policy', 'system',
+        'state', 'states', 'national', 'government', 'development', 'social', 'economic',
+        'modern', 'history', 'introduction', 'conclusion', 'features', 'importance', 'types',
+        'emerging', 'what', 'must', 'other', 'study', 'notes', 'core', 'detail', 'basics'
+      ]);
+      const titleTokens = [...new Set(
+        ch.title.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length >= 4 && !STOP.has(w))
+      )].slice(0, 6);
+      const subStem = String(ch.subject || '').toLowerCase().split(/\s+/)[0] || '';
+      const scoreQuestion = (qText, qSub, qTopic = '') => {
+        const ql = String(qText || '').toLowerCase();
+        const sl = String(qSub || '').toLowerCase();
+        const tl = String(qTopic || '').toLowerCase();
+        let sc = 0;
+        if (sl && (sl === ch.subject.toLowerCase() || (subStem.length >= 4 && sl.includes(subStem)))) sc += 5;
+        if (ch.title.length >= 5 && ql.includes(ch.title.toLowerCase())) sc += 12;
+        for (const w of titleTokens) {
+          if (new RegExp(`\\b${w}`, 'i').test(ql)) sc += 6;
+          else if (tl && tl.includes(w)) sc += 3;
+        }
+        return sc;
+      };
       let prelims = [], mains = [];
-      if (ch.exam_id === 'upsc-cse' && kw.length) {
-        const likes = kw.map(() => 'question LIKE ?').join(' OR ');
-        const params = kw.map(w => `%${w}%`);
-        prelims = db.prepare(`SELECT * FROM pyq_prelims WHERE ${likes} ORDER BY year_label DESC LIMIT 5`).all(...params)
-          .map(q => ({ ...q, options: parseJson(q.options_json, []) }));
-        mains = db.prepare(`SELECT * FROM pyq_mains WHERE ${likes} ORDER BY year_label DESC LIMIT 4`).all(...params);
+      if (ch.exam_id === 'upsc-cse') {
+        const prePool = titleTokens.length
+          ? db.prepare(`SELECT * FROM pyq_prelims WHERE subject LIKE ? OR ${titleTokens.map(() => 'question LIKE ?').join(' OR ')}`).all(`%${subStem}%`, ...titleTokens.map(w => `%${w}%`))
+          : db.prepare('SELECT * FROM pyq_prelims WHERE subject LIKE ?').all(`%${subStem}%`);
+        prelims = prePool
+          .map(q => ({ ...q, _score: scoreQuestion(q.question, q.subject), options: parseJson(q.options_json, []) }))
+          .filter(q => q._score >= 6)
+          .sort((a, b) => b._score - a._score || b.year_label.localeCompare(a.year_label))
+          .slice(0, 5);
+        const mainPool = titleTokens.length
+          ? db.prepare(`SELECT * FROM pyq_mains WHERE subject LIKE ? OR ${titleTokens.map(() => 'question LIKE ?').join(' OR ')}`).all(`%${subStem}%`, ...titleTokens.map(w => `%${w}%`))
+          : db.prepare('SELECT * FROM pyq_mains WHERE subject LIKE ?').all(`%${subStem}%`);
+        mains = mainPool
+          .map(q => ({ ...q, _score: scoreQuestion(q.question, q.subject, q.topic) }))
+          .filter(q => q._score >= 6)
+          .sort((a, b) => b._score - a._score || b.year_label.localeCompare(a.year_label))
+          .slice(0, 4);
       }
       return send(res, 200, { chapter: ch, related: { prelims, mains } });
     }
@@ -577,16 +967,72 @@ function handleApi(req, res, urlObj) {
       return send(res, 201, { ok: true });
     }
 
-    // ---- ADMIN EXPORT & USER MANAGEMENT ----
+    // ---- ADMIN EXPORT, VERIFICATION AUDIT, PAYMENTS, AI BUDGET & USER MANAGEMENT ----
     if (p === '/api/admin/users' && method === 'GET') {
       const list = db.prepare(`
-        SELECT p.id, p.name, p.role, p.avatar_color, p.daily_goal_min, p.exam_id, p.target_date, p.xp, p.created_at,
+        SELECT p.id, p.name, p.email, p.role, p.avatar_color, p.daily_goal_min, p.exam_id, p.target_date, p.xp, p.is_suspended, p.created_at,
                (SELECT COUNT(*) FROM user_notes un WHERE un.profile_id = p.id AND un.is_completed = 1) as completed_chapters,
                (SELECT COALESCE(SUM(active_sec), 0) FROM study_days sd WHERE sd.profile_id = p.id) as total_sec,
-               (SELECT COUNT(*) FROM test_analytics ta WHERE ta.profile_id = p.id) as tests_taken
-        FROM profiles p ORDER BY p.created_at ASC
+               (SELECT COUNT(*) FROM test_analytics ta WHERE ta.profile_id = p.id) as tests_taken,
+               (SELECT COALESCE(SUM(amount_inr), 0) FROM payments py WHERE py.profile_id = p.id AND py.status = 'paid') as paid_inr
+        FROM profiles p ORDER BY p.created_at DESC
       `).all();
       return send(res, 200, { users: list });
+    }
+
+    if (p === '/api/admin/users/suspend' && method === 'POST') {
+      const { userId, suspended } = await readBody(req);
+      db.prepare('UPDATE profiles SET is_suspended = ? WHERE id = ?').run(suspended ? 1 : 0, String(userId));
+      return send(res, 200, { ok: true });
+    }
+
+    if (p === '/api/admin/verification-stats' && method === 'GET') {
+      const examId = urlObj.searchParams.get('exam') || 'upsc-cse';
+      const bySubject = db.prepare(`
+        SELECT subject, COUNT(*) as total,
+               SUM(CASE WHEN is_verified = 1 THEN 1 ELSE 0 END) as verified
+        FROM chapters WHERE exam_id = ? GROUP BY subject ORDER BY subject ASC
+      `).all(examId);
+      const totals = db.prepare(`
+        SELECT COUNT(*) as total, SUM(CASE WHEN is_verified = 1 THEN 1 ELSE 0 END) as verified
+        FROM chapters WHERE exam_id = ?
+      `).get(examId);
+      const pyqTotals = {
+        prelimsTotal: db.prepare('SELECT COUNT(*) as c FROM pyq_prelims').get().c,
+        prelimsVerified: db.prepare('SELECT COUNT(*) as c FROM pyq_prelims WHERE is_verified = 1').get().c,
+        mainsTotal: db.prepare('SELECT COUNT(*) as c FROM pyq_mains').get().c,
+        mainsVerified: db.prepare('SELECT COUNT(*) as c FROM pyq_mains WHERE is_verified = 1').get().c
+      };
+      return send(res, 200, { totals, bySubject, pyqTotals });
+    }
+
+    if (p === '/api/admin/payments' && method === 'GET') {
+      const payments = db.prepare(`
+        SELECT py.*, pr.name as profile_name, pr.email as profile_email
+        FROM payments py LEFT JOIN profiles pr ON pr.id = py.profile_id
+        ORDER BY py.created_at DESC LIMIT 100
+      `).all();
+      const revenue = db.prepare(`SELECT COALESCE(SUM(amount_inr), 0) as total, COUNT(*) as count FROM payments WHERE status = 'paid'`).get();
+      const activeEnrollments = db.prepare(`SELECT COUNT(DISTINCT profile_id) as c FROM enrollments WHERE expires_at > ?`).get(Date.now()).c;
+      return send(res, 200, { payments, revenue, activeEnrollments });
+    }
+
+    if (p === '/api/admin/ai-budget' && method === 'GET') {
+      const budget = getSetting('ai_budget', { monthlyCapInr: 500, enabled: true });
+      const monthStart = new Date();
+      monthStart.setDate(1);
+      monthStart.setHours(0, 0, 0, 0);
+      const monthStats = db.prepare('SELECT COUNT(*) as calls, COALESCE(SUM(est_tokens), 0) as tokens, COALESCE(SUM(est_cost_inr), 0) as cost_inr FROM ai_usage_log WHERE created_at >= ?').get(monthStart.getTime());
+      const byFeature = db.prepare('SELECT feature, COUNT(*) as calls, COALESCE(SUM(est_cost_inr), 0) as cost_inr FROM ai_usage_log GROUP BY feature ORDER BY calls DESC').all();
+      const recent = db.prepare('SELECT * FROM ai_usage_log ORDER BY created_at DESC LIMIT 25').all();
+      return send(res, 200, { budget, monthStats, byFeature, recent });
+    }
+
+    if (p === '/api/admin/ai-budget' && method === 'PUT') {
+      const b = await readBody(req);
+      const next = { monthlyCapInr: Math.max(0, Number(b.monthlyCapInr) || 500), enabled: b.enabled !== false };
+      setSetting('ai_budget', next);
+      return send(res, 200, { budget: next });
     }
 
     const adminUserMatch = p.match(/^\/api\/admin\/users\/([^/]+)$/);
@@ -609,13 +1055,39 @@ function handleApi(req, res, urlObj) {
 
     // ---- AI SETTINGS & SMART ENDPOINTS ----
     if (p === '/api/settings/ai' && method === 'GET') {
-      return send(res, 200, getSetting('ai_config', { provider: 'openrouter', endpoint: 'https://openrouter.ai/api/v1/chat/completions', apiKey: '', model: 'deepseek/deepseek-chat', reasoningModel: 'deepseek/deepseek-r1', temperature: 0.35 }));
+      const cfg = getSetting('ai_config', { provider: 'openrouter', endpoint: 'https://openrouter.ai/api/v1/chat/completions', apiKey: '', model: 'deepseek/deepseek-chat', reasoningModel: 'deepseek/deepseek-r1', temperature: 0.35 });
+      const envKey = extractValidKey(process.env.OPENROUTER_API_KEY, /^sk-/i);
+      const dbKey = extractValidKey(cfg.apiKey, /^sk-/i);
+      const dbKeyMalformed = Boolean(String(cfg.apiKey || '').trim()) && !/^sk-/i.test(String(cfg.apiKey || '').trim());
+      return send(res, 200, {
+        ...cfg,
+        apiKey: '', // never expose raw key to client JS
+        hasValidKey: Boolean(dbKey || envKey || process.env.OPENAI_API_KEY || process.env.GEMINI_API_KEY),
+        keyPreview: maskKey(dbKey || envKey),
+        keySource: dbKey ? 'database' : envKey ? 'env' : process.env.OPENAI_API_KEY ? 'openai-env' : process.env.GEMINI_API_KEY ? 'gemini-env' : 'none',
+        dbKeyMalformed
+      });
     }
     if (p === '/api/settings/ai' && method === 'PUT') {
       const b = await readBody(req);
-      const next = { provider: 'openrouter', endpoint: String(b.endpoint || 'https://openrouter.ai/api/v1/chat/completions'), apiKey: String(b.apiKey || ''), model: String(b.model || 'deepseek/deepseek-chat'), reasoningModel: String(b.reasoningModel || 'deepseek/deepseek-r1'), temperature: Math.min(1, Math.max(0, Number(b.temperature ?? 0.35))) };
+      const prev = getSetting('ai_config', {});
+      const cleanedIncoming = b.clearKey ? '' : extractValidKey(b.apiKey, /^sk-/i);
+      const nextKey = b.clearKey ? '' : (cleanedIncoming || prev.apiKey || '');
+      const next = {
+        provider: 'openrouter',
+        endpoint: String(b.endpoint || 'https://openrouter.ai/api/v1/chat/completions').trim(),
+        apiKey: nextKey,
+        model: String(b.model || 'deepseek/deepseek-chat').trim(),
+        reasoningModel: String(b.reasoningModel || 'deepseek/deepseek-r1').trim(),
+        temperature: Math.min(1, Math.max(0, Number(b.temperature ?? 0.35)))
+      };
       setSetting('ai_config', next);
-      return send(res, 200, next);
+      return send(res, 200, { ...next, apiKey: '', hasValidKey: Boolean(extractValidKey(nextKey, /^sk-/i) || process.env.OPENROUTER_API_KEY), keyPreview: maskKey(extractValidKey(nextKey, /^sk-/i)) });
+    }
+    if (p === '/api/settings/ai/test' && method === 'POST') {
+      const resAi = await callConfiguredAI([{ role: 'user', content: 'Reply with exactly: OK' }], { temperature: 0 });
+      if (resAi) return send(res, 200, { ok: true, provider: resAi.provider, reply: resAi.text.slice(0, 60) });
+      return send(res, 200, { ok: false, error: 'No valid reachable AI key found. Add a single valid sk-or-v1-... key in .env (OPENROUTER_API_KEY) or AI Settings.' });
     }
 
     // General AI Proxy (used by src/services/aiService.ts)
@@ -640,21 +1112,32 @@ function handleApi(req, res, urlObj) {
       });
     }
 
-    // Context-aware AI Chatbot
+    // Context-aware AI Chatbot (supports structured concept map generation + India/world SVG schematics)
     if (p === '/api/ai/chat' && method === 'POST') {
+      const budget = checkAIBudget();
+      if (!budget.allowed) return send(res, 429, { error: budget.reason });
       const { message = '', chapterContext = '', chapterTitle = '', history = [] } = await readBody(req);
-      const sys = `You are Toppercompass AI, a concise, authoritative mentor for top 0.1% UPSC CSE & MPPSC rankers. Ground answers strictly in standard Indian constitutional, historical, and scientific facts. When helpful, include a crisp **Markdown comparison table**, a **structured concept map/flow** (using arrows like \`A → B → C\`), or a **Prelims trap box** so the learner gets visual clarity.${chapterTitle ? `\n\nThe learner currently has this chapter open: "${chapterTitle}".\nContext excerpt:\n${String(chapterContext).slice(0, 4500)}` : ''}`;
+      const wantsMap = /\b(map|flowchart|diagram|mind ?map|visual|flow)\b/i.test(String(message));
+      const sys = `You are Toppercompass AI, a concise, authoritative mentor for top 0.1% UPSC CSE, MPPSC & RRB rankers. Ground answers strictly in standard Indian constitutional, historical, and scientific facts.
+When explaining complex topics, use crisp **Markdown tables**, **Prelims Trap boxes**, and **structured headings**.
+When the user asks for a **concept map / flowchart / diagram / mind map**, include a fenced block tagged \`\`\`tc-flow with 4-6 concise nodes separated by \` -> \` (e.g. \`Cause -> Mechanism -> India Impact -> Policy Response -> Way Forward\`) OR if they ask for an **India / strategic map**, include a clean \`\`\`svg fenced SVG diagram (viewBox="0 0 600 320").${chapterTitle ? `\n\nActive chapter: "${chapterTitle}".\nContext excerpt:\n${String(chapterContext).slice(0, 4500)}` : ''}`;
       const msgs = [{ role: 'system', content: sys }, ...history.slice(-6), { role: 'user', content: String(message) }];
       const resAi = await callConfiguredAI(msgs);
-      if (resAi) return send(res, 200, { reply: resAi.text, provider: resAi.provider });
-      return send(res, 200, {
-        provider: 'Offline Mentor Preview',
-        reply: `I see you're studying **${chapterTitle || 'your dashboard'}**.\n\nTo activate live answers, add an \`OPENROUTER_API_KEY\`, \`OPENAI_API_KEY\`, or \`GEMINI_API_KEY\` in \`.env\` (or **Profile → AI Assistant**).\n\n### Quick Concept Map\n\`Core Definition\` → \`Constitutional / Historical Anchor\` → \`Current Example\` → \`Way Forward\`\n\n### Answer Structure Snapshot\n| Section | Target Length | Focus |\n| --- | --- | --- |\n| Intro | 2 lines | Article, committee, or crisp definition |\n| Body | 3–4 subheads | Dimensions + Indian examples |\n| Conclusion | 2 lines | Balanced, constitutional, forward-looking |\n\nQuick coaching tip for **"${String(message).slice(0, 60)}"**: tie every point to *Claim + Evidence + Example*.`
-      });
+      if (resAi) {
+        logAIUsage(sess?.pid, 'ai_chat', resAi.provider, message, resAi.text);
+        return send(res, 200, { reply: resAi.text, provider: resAi.provider });
+      }
+      const fallbackReply = wantsMap
+        ? `Here is a crisp visual map for **${chapterTitle || String(message).slice(0, 50)}**:\n\n\`\`\`tc-flow\nCore Definition -> Constitutional / Historical Anchor -> Indian Case Study -> Key Challenges -> Way Forward\n\`\`\`\n\n| Dimension | Exam Focus |\n| --- | --- |\n| Prelims Hook | Facts, Articles, Committees & Chronology |\n| Mains Angle | Balanced pros/cons + Data + Diagram |\n\n*Tip: Add \`OPENROUTER_API_KEY\`, \`OPENAI_API_KEY\`, or \`GEMINI_API_KEY\` in \`.env\` for custom AI-generated SVGs & deep answers.*`
+        : `I see you're studying **${chapterTitle || 'your dashboard'}**.\n\nTo activate live answers, add an \`OPENROUTER_API_KEY\`, \`OPENAI_API_KEY\`, or \`GEMINI_API_KEY\` in \`.env\` (or **Profile → AI Assistant**).\n\n\`\`\`tc-flow\nCore Definition -> Anchor / Article -> Current Example -> Way Forward\n\`\`\`\n\n| Section | Target Length | Focus |\n| --- | --- | --- |\n| Intro | 2 lines | Article, committee, or crisp definition |\n| Body | 3–4 subheads | Dimensions + Indian examples |\n| Conclusion | 2 lines | Balanced, constitutional, forward-looking |\n\nQuick coaching tip for **"${String(message).slice(0, 60)}"**: tie every point to *Claim + Evidence + Example*.`;
+      logAIUsage(sess?.pid, 'ai_chat', 'offline', message, fallbackReply);
+      return send(res, 200, { provider: 'Offline Mentor Preview', reply: fallbackReply });
     }
 
     // Mains Thinking Evaluator (returns scores, Markdown table, concept map & upgrades)
     if (p === '/api/ai/evaluate-mains' && method === 'POST') {
+      const budget = checkAIBudget();
+      if (!budget.allowed) return send(res, 429, { error: budget.reason });
       const { question = '', outline = '', examTitle = 'UPSC CSE' } = await readBody(req);
       const msgs = [
         {
@@ -669,15 +1152,17 @@ Format your response in crisp Markdown containing ALL of the following sections:
         { role: 'user', content: `Question: ${question}\n\nStudent Outline:\n${outline}` }
       ];
       const resAi = await callConfiguredAI(msgs, { useReasoning: true });
-      if (resAi) return send(res, 200, { evaluation: resAi.text, provider: resAi.provider });
+      if (resAi) {
+        logAIUsage(sess?.pid, 'mains_eval', resAi.provider, outline, resAi.text);
+        return send(res, 200, { evaluation: resAi.text, provider: resAi.provider });
+      }
       const wordCnt = String(outline).trim().split(/\s+/).filter(Boolean).length;
       const hasConst = /art(icle)?|constitut|supreme court|committee|amendment/i.test(outline);
       const hasData = /\d+%|crore|lakh|billion|index|report/i.test(outline);
       const score = Math.min(8, Math.max(4, Math.round(wordCnt / 18) + (hasConst ? 1 : 0) + (hasData ? 1 : 0) + 2));
-      return send(res, 200, {
-        provider: 'Offline Rubric Preview',
-        evaluation: `### Estimated Score: ${score}/10 *(Rubric Preview — add API key in .env for live AI grading)*\n\n#### 1. Dimension-wise Rubric Table\n| Dimension | Status | Feedback |\n| --- | --- | --- |\n| Structure & Length | ${wordCnt >= 60 ? 'Good' : 'Expand'} (${wordCnt} words) | Separate **Intro (2 lines)** → **Body (3–4 headers)** → **Way Forward** |\n| Constitutional / Committee Anchor | ${hasConst ? 'Present' : 'Missing'} | Add an Article, Supreme Court judgment, or Committee report |\n| Data / Evidence | ${hasData ? 'Present' : 'Missing'} | Include 1–2 verifiable stats or state-level best practices |\n| Visual / Map | Suggested | Draw a compact hub-and-spoke or flow diagram in the body |\n\n#### 2. Ideal Answer Flow Map\n\`\`\`\n[Intro: Define / Article]\n        │\n        ├──► [Core Pillars / Benefits]\n        ├──► [Challenges / Bottlenecks]\n        └──► [Indian Case Study / Data]\n        │\n[Conclusion: Balanced Way Forward + SDG/Vision]\n\`\`\`\n\n#### 3. Concrete Upgrade Tip\nTurn every generic bullet into *Claim + Evidence + Example* (e.g. instead of "good for farmers", write "e-NAM links 1,380+ mandis improving price discovery").`
-      });
+      const evaluation = `### Estimated Score: ${score}/10 *(Rubric Preview — add API key in .env for live AI grading)*\n\n#### 1. Dimension-wise Rubric Table\n| Dimension | Status | Feedback |\n| --- | --- | --- |\n| Structure & Length | ${wordCnt >= 60 ? 'Good' : 'Expand'} (${wordCnt} words) | Separate **Intro (2 lines)** → **Body (3–4 headers)** → **Way Forward** |\n| Constitutional / Committee Anchor | ${hasConst ? 'Present' : 'Missing'} | Add an Article, Supreme Court judgment, or Committee report |\n| Data / Evidence | ${hasData ? 'Present' : 'Missing'} | Include 1–2 verifiable stats or state-level best practices |\n| Visual / Map | Suggested | Draw a compact hub-and-spoke or flow diagram in the body |\n\n#### 2. Ideal Answer Flow Map\n\`\`\`\n[Intro: Define / Article]\n        │\n        ├──► [Core Pillars / Benefits]\n        ├──► [Challenges / Bottlenecks]\n        └──► [Indian Case Study / Data]\n        │\n[Conclusion: Balanced Way Forward + SDG/Vision]\n\`\`\`\n\n#### 3. Concrete Upgrade Tip\nTurn every generic bullet into *Claim + Evidence + Example* (e.g. instead of "good for farmers", write "e-NAM links 1,380+ mandis improving price discovery").`;
+      logAIUsage(sess?.pid, 'mains_eval', 'offline', outline, evaluation);
+      return send(res, 200, { provider: 'Offline Rubric Preview', evaluation });
     }
 
     // Admin AI Article Generator
@@ -688,7 +1173,11 @@ Format your response in crisp Markdown containing ALL of the following sections:
         { role: 'user', content: `Draft chapter: "${title}" for ${examTitle} (Unit: ${unit}).` }
       ];
       const resAi = await callConfiguredAI(msgs);
-      if (resAi) return send(res, 200, { markdown: resAi.text, provider: resAi.provider });
+      if (resAi) {
+        logAIUsage(sess?.pid, 'article_gen', resAi.provider, title, resAi.text);
+        return send(res, 200, { markdown: resAi.text, provider: resAi.provider });
+      }
+      logAIUsage(sess?.pid, 'article_gen', 'offline', title, '');
       return send(res, 200, {
         provider: 'Offline Template Draft',
         markdown: `**In short:** Concise top-ranker summary for **${title}** (${examTitle}).\n\n### Core Concept & Historical/Constitutional Anchor\n- Key definition and primary statutory/historical source.\n- Significance for **${unit || 'this module'}**.\n\n### Key Comparison\n| Dimension | Aspect A | Aspect B |\n| --- | --- | --- |\n| Scope | Detail | Detail |\n| Exam Hook | Prelims fact | Mains link |\n\n### Prelims Traps\n- Watch for absolute words (*only, always, never*) and chronological swaps.\n\n### Mains Practice\n- Critically examine the relevance of **${title}** in contemporary India. (10 marks, 150 words)`
@@ -709,6 +1198,13 @@ Format your response in crisp Markdown containing ALL of the following sections:
 }
 
 const server = http.createServer((req, res) => {
+  const ch = corsHeaders(req);
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, ch);
+    return res.end();
+  }
+  // Attach CORS headers to API responses
+  for (const [k, v] of Object.entries(ch)) res.setHeader(k, v);
   const urlObj = new URL(req.url || '/', 'http://localhost');
   if (urlObj.pathname.startsWith('/api/')) return handleApi(req, res, urlObj);
   const dist = path.join(ROOT, 'dist');
@@ -736,5 +1232,8 @@ server.on('error', e => {
 });
 server.listen(port, host, () => {
   console.log(`\nToppercompass running at http://${host === '0.0.0.0' ? 'localhost' : host}:${port}`);
-  console.log(`SQLite DB: data/toppercompass.db · 7-day session retention (${SESSION_MAX_AGE}s) · ENABLE_DEFAULT_LOGIN=${ENABLE_DEFAULT_LOGIN}\n`);
+  console.log(`DB: ${isTursoConfigured() ? 'Turso Cloud Configured' : 'Local SQLite (data/toppercompass.db)'} · Google OAuth=${!!GOOGLE_CLIENT_ID} · Razorpay=${Boolean(RAZORPAY_KEY_ID && RAZORPAY_KEY_SECRET)} · ENABLE_DEFAULT_LOGIN=${ENABLE_DEFAULT_LOGIN}\n`);
+  if (isTursoConfigured()) {
+    tursoPing().then(ok => console.log(`[Turso] Connectivity check: ${ok ? 'OK' : 'FAILED'}`)).catch(e => console.warn('[Turso] Ping warning:', e.message));
+  }
 });

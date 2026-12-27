@@ -22,7 +22,7 @@ ENSO (El Niño Southern Oscillation)
 - Climate change × ENSO: more frequent, intense El Niño events projected; extreme weather amplified Changing Indian Monsoon • Humanizing landscapes: deforestation, urbanization alter local land-surface temperature, moisture feedback → shifts monsoon pattern
 - Trends: more extreme rainfall events (cloudburst); longer dry spells within monsoon; spatial redistribution – wetter NE, drier peninsular India
 - Western disturbances: intensifying due to higher atmospheric moisture → unseasonal rain/snow in Himalayas, flash floods
-- Monsoon Asia: feeds \>50% world population; rice, wheat cultivation tied to monsoon timing; any disruption = food crisis
+- Monsoon Asia: feeds >50% world population; rice, wheat cultivation tied to monsoon timing; any disruption = food crisis
 
 ### Impacts of climate change
 
@@ -37,7 +37,7 @@ Food Security
 - India: 17% world population, 4% freshwater; 21 major cities will run out of groundwater by 2020s (NITI Aayog 2018)
 - Precipitation changes: more rain in already wet regions, less in dry → drier tropical/subtropical regions; 'rich get richer, poor get drier'
 - Groundwater: glacier melt initially increases recharge, then reduces; overextraction + reduced recharge = permanent deficit Small Island Nations
-- Existential threat: Maldives, Tuvalu, Kiribati, Marshall Islands, Lakshadweep face complete submergence if SLR \> 1.5 m
+- Existential threat: Maldives, Tuvalu, Kiribati, Marshall Islands, Lakshadweep face complete submergence if SLR > 1.5 m
 - Triple threat: SLR + storm surge intensification + saltwater intrusion into freshwater lens → uninhabitable
 - SIDS demand: '1.5 to stay alive' – push for 1.5°C Paris target; loss & damage compensation; climate migration rights-COP outcomes: Loss & Damage Fund established at COP27 (2022); operationalized at COP28 (2023) – major win for SIDS & vulnerable nations Ecosystem & Biodiversity
 - Species range shifts: poleward & upslope migration; mountain-top ecosystems have nowhere to go → mountaintop extinction

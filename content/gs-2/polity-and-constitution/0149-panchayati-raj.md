@@ -5,7 +5,7 @@ subject: Polity and Constitution
 unit: Union, states and local government
 title: Panchayati Raj
 ---
-<details class="fold"><summary>Micro notes</summary><ul><li><b>Article 243B → Three -tier structure:</b> Village, Intermediate &amp; District levels (states with population \< 20 lakh exempted from intermediate tier)</li><li><b>Article 243D → Reservation of seats:</b> not less than 1/3 for women; proportional reservation for SCs &amp; STs</li><li><b>Article 243M → Non-application:</b> Nagaland, Meghalaya, Mizoram, scheduled &amp; tribal areas under 5th/6th Schedule</li><li><b>15th Finance Commission (2021 – 26):</b> Recommended ₹2.36 lakh crore in grants to PRIs (Basic grants + Tied grants)</li><li><b>SVAMITVA Scheme:</b> ~1.25 crore property cards distributed to rural households as of 2024</li><li><b>Parallel bodies:</b> DRDAs, Watershed Boards, Forest Committees bypass PRIs, diluting their authority</li><li><b>Poor fiscal autonomy:</b> Own Source Revenue (OSR) of GPs is negligible; heavy dependence on central/state grants</li></ul></details>
+<details class="fold"><summary>Micro notes</summary><ul><li><b>Article 243B → Three -tier structure:</b> Village, Intermediate &amp; District levels (states with population < 20 lakh exempted from intermediate tier)</li><li><b>Article 243D → Reservation of seats:</b> not less than 1/3 for women; proportional reservation for SCs &amp; STs</li><li><b>Article 243M → Non-application:</b> Nagaland, Meghalaya, Mizoram, scheduled &amp; tribal areas under 5th/6th Schedule</li><li><b>15th Finance Commission (2021 – 26):</b> Recommended ₹2.36 lakh crore in grants to PRIs (Basic grants + Tied grants)</li><li><b>SVAMITVA Scheme:</b> ~1.25 crore property cards distributed to rural households as of 2024</li><li><b>Parallel bodies:</b> DRDAs, Watershed Boards, Forest Committees bypass PRIs, diluting their authority</li><li><b>Poor fiscal autonomy:</b> Own Source Revenue (OSR) of GPs is negligible; heavy dependence on central/state grants</li></ul></details>
 
 **In short:** Democracy is deepest where people can meet those who decide: give them funds, functions and staff.
 
@@ -17,7 +17,7 @@ The 73rd Constitutional Amendment Act, 1992 (effective April 24, 1993) instituti
 
 • Article 243 → Definitions (Gram Sabha, Panchayat, Panchayat area, etc.) • Article 243A → Gram Sabha: body of registered voters in a village
 
-- Article 243B → Three -tier structure: Village, Intermediate & District levels (states with population \< 20 lakh exempted from intermediate tier)
+- Article 243B → Three -tier structure: Village, Intermediate & District levels (states with population < 20 lakh exempted from intermediate tier)
 - Article 243C → Composition of Panchayats; territorial constituencies
 - Article 243D → Reservation of seats: not less than 1/3 for women; proportional reservation for SCs & STs
 - Article 243E → Five-year term; fresh elections must be completed before expiry • Article 243F → Disqualifications for membership

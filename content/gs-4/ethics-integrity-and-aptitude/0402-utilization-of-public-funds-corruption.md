@@ -34,9 +34,7 @@ Ethical Issues – Utilization of Public Funds
 | In Society / Structural Reasons | In Civil Services |
 | --- | --- |
 | High taxes + over-regulation → rent-seeking by officials | Politicization: appointments as reward for political support |
-
 | Opaque processes + complex paperwork → loopholes | Low salaries (esp. lower cadres) → supplementary income via bribes |
-| --- | --- |
 | Weak accountability + culture of impunity | Administrative delays + red tape → bribes for expedited clearance |
 | Political-bureaucratic overlap; blurred roles | Colonial legacy of unchallenged authority; society’s reverence for power |
 | Govt monopolies → no competitive checks | Absence of proper codes of conduct + weak enforcement agencies |

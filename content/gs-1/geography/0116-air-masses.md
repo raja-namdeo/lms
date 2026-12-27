@@ -45,9 +45,7 @@ i. Warm tropical and subtropical oceans ii. Subtropical hot deserts iii. Relativ
 | Produces goods using natural resources directly. | Natural products changed into other forms through manufacturing. |  | Does not produce goods; provides services. |
 | Forms the base of all other sectors. |  | Also called Industrial Sector → next step after primary. | Also called Service Sector. |
 | E.g. Dairy, fisheries, agriculture. | E.g. Using sugarcane to make sugar or Gur. |  | E.g. Transportation services. |
-
 | 1.2 Weight-Losing vs Weight-Gaining Industries | Weight-Losing Industries |  | Weight-Gaining Industries |
-| --- | --- | --- | --- |
 | Raw material is heavier than the final product. | Tend to locate near raw material to reduce transport costs. | Raw materials are lighter than the final product. | Tend to locate near the market to reduce product transport costs. |
 | E.g. Iron & Steel industry. |  | E.g. Bakery industry. |  |
 

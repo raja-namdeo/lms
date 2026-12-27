@@ -13,4 +13,4 @@ title: Religion and minorities
 - **Sachar Committee (2006):** Documented educational, credit, and formal-employment deficits among Muslims — shifting policy debate toward **measurable inclusive development**.
 - **Secularism Debate:** *Principled Distance* (**Rajeev Bhargava**) allows the Indian state to respect minority autonomy *while* intervening against social evils (triple talaq, untouchability, temple entry barriers).
 
-<div class="src"><h3>References &amp; Further Reading</h3><ul><li>Bipan Chandra, <em>Communalism in Modern India</em>.</li><li>T. N. Madan, <em>Images of the World</em>.</li></ul></div>
+<div class="src"><h3>References &amp; Further Reading</h3><ul><li><b>Optional Core Texts:</b> IGNOU (ESO/BSO/MSO booklets — <a href="https://egyankosh.ac.in/">eGyanKosh</a>) &amp; standard sociological theory texts.</li><li>Bipan Chandra, <em>Communalism in Modern India</em>.</li><li>T. N. Madan, <em>Images of the World</em>.</li></ul></div>

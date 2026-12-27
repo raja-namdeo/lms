@@ -1,5 +1,5 @@
 // Toppercompass — Modular OpenRouter (DeepSeek) AI Service Layer
-// All requests route via the local /api/ai/proxy bridge to protect keys & avoid CORS issues.
+// All requests route via the server-side /api/ai/proxy bridge so API keys stay private & sanitized.
 import type { AIConfig, Chapter } from '../types';
 
 export interface ChatMessage {
@@ -25,6 +25,7 @@ export async function callOpenRouter(
 
   const res = await fetch('/api/ai/proxy', {
     method: 'POST',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model,
@@ -32,7 +33,7 @@ export async function callOpenRouter(
       messages
     })
   });
-  const data = await res.json();
+  const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error?.message || data.error || 'AI request failed');
   }
@@ -40,7 +41,7 @@ export async function callOpenRouter(
 }
 
 /**
- * STUB / READY HOOK 1: AI Chapter Summarizer
+ * AI Chapter Summarizer
  * Generates 5–7 crisp Prelims-ready revision bullets & 1 Mains takeaway.
  */
 export async function summarizeChapter(chapter: Chapter, cfg?: Partial<AIConfig>): Promise<string> {
@@ -48,10 +49,6 @@ export async function summarizeChapter(chapter: Chapter, cfg?: Partial<AIConfig>
     .map(b => `${b.title}\n${b.body}`)
     .join('\n\n')
     .slice(0, 6000);
-
-  if (!cfg?.apiKey) {
-    return `[Preview Mode — Add OpenRouter API Key in AI Settings to run live DeepSeek]\n\nSuggested prompt queued for **${chapter.title}**:\n• Generate 6 ultra-crisp revision bullets\n• Extract 3 Prelims trap distinctions\n• Draft 1 GS Mains one-line conclusion`;
-  }
 
   return callOpenRouter(
     [
@@ -63,7 +60,7 @@ export async function summarizeChapter(chapter: Chapter, cfg?: Partial<AIConfig>
 }
 
 /**
- * STUB / READY HOOK 2: AI PYQ Generator
+ * AI PYQ Generator
  * Generates UPSC-style statement MCQs or Mains 10/15-mark prompts with explanations.
  */
 export async function generatePYQs(
@@ -72,9 +69,6 @@ export async function generatePYQs(
   kind: 'prelims' | 'mains',
   cfg?: Partial<AIConfig>
 ): Promise<string> {
-  if (!cfg?.apiKey) {
-    return `[Preview Mode — Configure OpenRouter API key to activate DeepSeek PYQ generation for "${topic}" (${examTitle}, ${kind}).]`;
-  }
   const instruction =
     kind === 'prelims'
       ? `Create 3 ${examTitle}-style multiple-choice statement questions on "${topic}" with 4 options, exact answer key, and 2-line explanation.`
@@ -90,7 +84,7 @@ export async function generatePYQs(
 }
 
 /**
- * STUB / READY HOOK 3: Missing Syllabus Auto-Filler
+ * Missing Syllabus Auto-Filler
  * Generates a full textbook chapter skeleton matching Toppercompass pedagogical blocks.
  */
 export async function draftMissingChapter(
@@ -99,9 +93,6 @@ export async function draftMissingChapter(
   unit: string,
   cfg?: Partial<AIConfig>
 ): Promise<string> {
-  if (!cfg?.apiKey) {
-    return `[Preview Mode — Add your OpenRouter key to let DeepSeek draft a full textbook chapter for "${title}" under ${unit} (${examTitle}).]`;
-  }
   return callOpenRouter(
     [
       { role: 'system', content: 'Author a textbook-grade Markdown chapter with Key Takeaways, Comparison Table, Chronology, Prelims Pointers, and a Mains Question.' },

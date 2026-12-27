@@ -16,4 +16,4 @@ title: Kinship in India
 | **Bride’s position** | Subordinated newcomer (*ghoonghat*, *kanyadaan*) | Retains natal support &amp; higher autonomy |
 | **Lineage focus** | Descent dominates over alliance | **Alliance** reinforces bilateral ties |
 
-<div class="src"><h3>References &amp; Further Reading</h3><ul><li>Irawati Karve, <em>Kinship Organization in India</em>.</li><li>Patricia Uberoi, <em>Family, Kinship and Marriage in India</em>.</li></ul></div>
+<div class="src"><h3>References &amp; Further Reading</h3><ul><li><b>Optional Core Texts:</b> IGNOU (ESO/BSO/MSO booklets — <a href="https://egyankosh.ac.in/">eGyanKosh</a>) &amp; standard sociological theory texts.</li><li>Irawati Karve, <em>Kinship Organization in India</em>.</li><li>Patricia Uberoi, <em>Family, Kinship and Marriage in India</em>.</li></ul></div>

@@ -42,7 +42,7 @@ Urban floods are an accelerating climate- induced crisis. World Bank estimates g
 
 A tropical cyclone is a rapidly rotating storm system with a low-pressure centre, strong winds spiralling inward, and heavy rainfall powered by warm ocean water (≥26°C). In the Indian Ocean, they are called cyclones; in the Pacific, typhoons; in the Atlantic, hurricanes.
 
-- Classification (IMD): Depression (\<63 km/h) → Cyclonic Storm → Severe → Very Severe → Extremely Severe → Super Cyclonic Storm (\>222 km/h)
+- Classification (IMD): Depression (<63 km/h) → Cyclonic Storm → Severe → Very Severe → Extremely Severe → Super Cyclonic Storm (>222 km/h)
 - Mechanism: Warm ocean evaporation → rising moist air → low pressure centre → surrounding air spirals inward and upward → latent heat released sustains the system → landfall weakens it as ocean energy source is cut
 
 ### India's vulnerability profile

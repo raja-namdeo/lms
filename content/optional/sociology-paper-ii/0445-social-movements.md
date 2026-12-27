@@ -16,4 +16,9 @@ title: Social movements
 | **Dalit / Anti-Caste** | Satyashodhak, Self-Respect, **Mahad Satyagraha**, **Dalit Panthers** | Combines material justice + **cultural dignity &amp; assertion** |
 | **Environmental** | **Chipko** (1973), Silent Valley, **Narmada Bachao Andolan** | **Ramachandra Guha:** *“Environmentalism of the poor”* (livelihoods, not just wilderness!) |
 
+### IGNOU & Standard Sociology texts Typology of Social Movements in India
+- **M. S. A. Rao's Typology:** (1) **Reformative** (partial change — Brahmo Samaj, Arya Samaj), (2) **Transformative** (structural power shift — Anti-caste / Mahar / SNDP), (3) **Revolutionary** (total system overthrow — Tebhaga, Telangana, Naxalbari).
+- **Ghanshyam Shah's Analytical Axis:** Differentiates **Old Social Movements** (class/land/labour — AIKS, trade unions) from **New Social Movements** (identity, ecology, gender, dignity — **Chipko, Narmada Bachao Andolan, Anti-CAA/Citizenship, LGBTQ+ Pride, #MeToo, Farmers' Protest 2020–21**).
+- **T. K. Oommen's Life-Cycle:** *Charisma → Ideology → Institutionalisation → Mobilisation*.
+
 <div class="src"><h3>References &amp; Further Reading</h3><ul><li>Ghanshyam Shah, <em>Social Movements in India</em>.</li><li>M. S. A. Rao, <em>Social Movements in India</em>.</li></ul></div>

@@ -11,12 +11,12 @@ title: Fishing
 - It is a ROBBER INDUSTRY → rate of extraction must not exceed rate of replenishment
 - Fish concentration depends on: temperature, depth of water, ocean currents, salinity → determines amount of plankton Value of Fish:
 - Essential minerals (greater proportion than other food); fish liver oil is rich source of Vitamins A and D
-- Products: oils, fertiliser, glue, cosmetics, clothing • Dependent industries: shipbuilding and repair, nets and equipment manufacture, tin container construction World Consumption: • Asia \> Europe \> North America; advanced countries tend to consume little fish
+- Products: oils, fertiliser, glue, cosmetics, clothing • Dependent industries: shipbuilding and repair, nets and equipment manufacture, tin container construction World Consumption: • Asia > Europe > North America; advanced countries tend to consume little fish
 - Per capita consumption varies: cheaper than meat; important where agricultural potential is low (mountainous Japan, Norway) Reasons for Temperate Areas Being Richer in Fish:
 - Planktons: Found in shallow continental shelves (sunlight conditions); world's most extensive shelves = mid-to-high latitudes N. Hemisphere (Newfoundland, Western Europe, North Sea, Sea of Japan)
 - Cool water: Plentiful where cold and warm currents meet; cold water wells up from ocean floor off West Coast of South America
 - Land-derived minerals: Nourished by minerals brought by rivers to coastal areas
-- Cool climate: Marine life best developed in temperatures \<20°C; fish deteriorate rapidly in tropical climates; refrigeration helps but costly
+- Cool climate: Marine life best developed in temperatures <20°C; fish deteriorate rapidly in tropical climates; refrigeration helps but costly
 - Rugged terrain: Short growing season in Alaska, Norway, Iceland, Hokkaido restricts agriculture → prominent fishery
 - Temperate countries have better capital, technology and research → dominate commercial fisheries Ocean Jurisdiction Zones (UNCLOS):
 - Territorial Waters: 19 km (12 nautical miles) from coast/baseline

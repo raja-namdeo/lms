@@ -33,7 +33,7 @@ Livestock is agriculture's resilient backbone → CAGR of 7.38% (2014-23); contr
 
 ### Introduction
 
-- Economic weight: Livestock contributes 4.66% of total GVA (2022-23); 80 mn dairy farmers; livestock contributes \>10% of farm income; poorest households get 26% of income from livestock.
+- Economic weight: Livestock contributes 4.66% of total GVA (2022-23); 80 mn dairy farmers; livestock contributes >10% of farm income; poorest households get 26% of income from livestock.
 - Nutrition: Milk ensures nutritional security; households with milch animals consume 3x more milk; milk accounts for 9% of monthly rural per capita expenditure.
 - Employment: Labor-intensive; growing feminisation → women dominant in dairy, goat, poultry segments; employment elasticity 0.4 (higher than crop sector).
 
