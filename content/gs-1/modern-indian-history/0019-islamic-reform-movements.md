@@ -35,9 +35,7 @@ Tribal communities resisted British expansion, forest laws, moneylender exploita
 | Koya Revolt | 1879-80 | Koyas, Godavari Agency (AP) | Raja Annam | Forest laws; taxation; indebted to moneylenders | Suppressed; partial reforms |
 | Munda Rebellion (Ulgulan) | 1899-1900 | Mundas, Chotanagpur (Jharkhand) | Birsa Munda ('Dharti Abba') | Land alienation (beth begari); Christian missionary influence; outsiders (diku) exploitation; millenarian religious vision | Birsa arrested, died jail 1900; Chotanagpur Tenancy Act 1908 - protected tribal land rights |
 | Naga Revolt | 1879-80 | Nagas, NE India | Various chiefs | British expansion into Naga Hills | Kohima seized; Nagas later absorbed into Indian administration |
-
 | Rampa (Manyam) Rebellion | 1879, 1922-24 | Rampas/Koyas, Eastern Ghats (Andhra) | Alluri Sitarama Raju (1922-24) | Forest Regulation Act 1882; restrictions on shifting cultivation; excise policy | Alluri captured and shot 1924; hero in Andhra; 'Manyam Veerudu' |
-| --- | --- | --- | --- | --- | --- |
 | Tana Bhagat Movement | 1914-20 | Oraons, Jharkhand | Jatra Oraon | Religious- cultural revival; non-violence; non-cooperation (pre-Gandhi) | Merged with Gandhian movement |
 
 ### Common causes of tribal revolts

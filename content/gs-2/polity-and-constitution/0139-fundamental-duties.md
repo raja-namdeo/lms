@@ -30,7 +30,7 @@ title: Fundamental duties
 
 “Rights and duties are two sides of the same coin.” — Mahatma Gandhi
 
-- Civic literacy gap: studies show \<30% of citizens are aware of all 11 FDs.
+- Civic literacy gap: studies show <30% of citizens are aware of all 11 FDs.
 - NEP 2020 identifies FDs as a core value to be embedded in school curricula.
 
 ### Issues & challenges
@@ -49,7 +49,7 @@ title: Fundamental duties
 - Bijoe Emmanuel v. State of Kerala (1986): Not singing National Anthem not a FD violation if done respectfully; FR prevails over FD
 - AIIMS Students' Union v. AIIMS (2001): FDs have 'constitutional status' and aid judicial interpretation of laws
 - MC Mehta v. Union of India: Art. 51A(g) duty upheld as basis for environmental litigation; green jurisprudence
-- Javed v. State of Haryana (2003): State laws consistent with FDs are valid (e.g., restricting candidates with \>2 children)
+- Javed v. State of Haryana (2003): State laws consistent with FDs are valid (e.g., restricting candidates with >2 children)
 - Mohan Kumar Singhania v. UoI (1992): FDs can be used to test validity of state action and legislation
 
 ### Current affairs linkage

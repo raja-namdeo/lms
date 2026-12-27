@@ -45,9 +45,7 @@ title: Revenue settlements
 | Lord Lytton | 1876-80 | 2nd Anglo-Afghan War; Great Famine 1876-78; Vernacular Press Act (1878); Arms Act (1878) |
 | Lord Ripon | 1880-84 | Ilbert Bill controversy; local self-government; free press; first factory act 1881 |
 | Lord Dufferin | 1884-88 | 3rd Anglo-Burmese War; formation of INC (1885) |
-
 | Lord Curzon | 1899-1905 | Partition of Bengal (1905); Calcutta Corporation Act; Ancient Monuments Act; Universities Act; efficiency reforms; NWFP created |
-| --- | --- | --- |
 | Lord Minto II | 1905-10 | Morley-Minto Reforms (1909); partition annulment discussions |
 | Lord Hardinge II | 1910-16 | Delhi Durbar 1911; Partition annulled; capital shifted to Delhi; bomb thrown at him |
 | Lord Chelmsford | 1916-21 | Montford Reforms (1919); Rowlatt Act (1919); Jallianwala Bagh (1919); Khilafat movement |

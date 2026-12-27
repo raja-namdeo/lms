@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ArrowRight, Award, Bell, BookOpen, CheckCircle2, ClipboardList, Clock, FileDown, Flame, GraduationCap, Play, Plus, Trash2
+  ArrowRight, Award, Bell, ClipboardList, Clock, CreditCard, FileDown, Flame, GraduationCap, Play, Plus, Timer, Trash2
 } from 'lucide-react';
 import type { ActiveRoute, ChapterMeta, Exam, Paper, Profile, ProfileState } from '../types';
 
@@ -13,6 +13,8 @@ interface Reminder {
 
 const REMINDERS_KEY = 'tc_study_reminders_v1';
 
+import { CheckCircle2 } from 'lucide-react';
+
 interface Props {
   exam: Exam;
   exams: Exam[];
@@ -24,12 +26,14 @@ interface Props {
   onSelectExam: (id: string) => void;
   onSelectChapter: (id: string) => void;
   onNavigate: (r: ActiveRoute) => void;
+  onOpenPricing?: () => void;
+  onOpenPomodoro?: () => void;
 }
 
 const dayKey = (o = 0) => new Date(Date.now() - o * 864e5).toLocaleDateString('en-CA');
 
 export function HomeView({
-  exam, exams, papers, chapters, profile, state, counts, onSelectExam, onSelectChapter, onNavigate
+  exam, exams, papers, chapters, profile, state, counts, onSelectExam, onSelectChapter, onNavigate, onOpenPricing, onOpenPomodoro
 }: Props) {
   const daysLeft = Math.max(0, Math.ceil((new Date(exam.target_date || '2027-05-23').getTime() - Date.now()) / 864e5));
   const doneCount = chapters.filter(c => state.userNotes[c.id]?.is_completed).length;
@@ -107,10 +111,13 @@ export function HomeView({
             <h1 className="font-serif text-2xl sm:text-4xl font-bold leading-tight">
               Welcome back, {profile.name}
             </h1>
+            <p className="text-[11px] uppercase tracking-[0.22em] text-amber-300/90 font-bold mt-1">
+              Prepare · Practice · Perform.
+            </p>
             <p className="text-sm text-white/80 mt-2 leading-relaxed">
               {exam.subtitle}
             </p>
-            <div className="flex flex-wrap gap-2.5 mt-5">
+            <div className="flex flex-wrap gap-2 mt-5">
               {firstUnread && (
                 <button
                   type="button"
@@ -118,23 +125,41 @@ export function HomeView({
                   className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#d97706] hover:bg-[#b86206] text-white text-xs sm:text-sm font-bold transition shadow"
                 >
                   <Play className="w-4 h-4 fill-current" />
-                  Continue: {firstUnread.title.slice(0, 32)}{firstUnread.title.length > 32 ? '…' : ''}
+                  Continue: {firstUnread.title.slice(0, 26)}{firstUnread.title.length > 26 ? '…' : ''}
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => onNavigate('tests')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-semibold transition"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-semibold transition"
               >
-                <ClipboardList className="w-4 h-4" /> Practice PYQs
+                <ClipboardList className="w-4 h-4" /> 15-Yr PYQs
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('booklet')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-semibold transition"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-semibold transition"
               >
                 <FileDown className="w-4 h-4" /> Booklet PDF
               </button>
+              {onOpenPomodoro && (
+                <button
+                  type="button"
+                  onClick={onOpenPomodoro}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-semibold transition"
+                >
+                  <Timer className="w-4 h-4 text-amber-300" /> Pomodoro
+                </button>
+              )}
+              {onOpenPricing && (
+                <button
+                  type="button"
+                  onClick={onOpenPricing}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold transition"
+                >
+                  <CreditCard className="w-4 h-4" /> Exam Pass ₹299+
+                </button>
+              )}
             </div>
           </div>
 

@@ -5,7 +5,7 @@ subject: Environment and Ecology
 unit: 
 title: Climate change and India
 ---
-<details class="fold"><summary>Micro notes</summary><ul><li><b>Mission:</b> — — Key Focus / Achievement</li><li><b>National Solar Mission:</b> — — 100 GW target by 2022; \>80 GW achieved by 2025; backbone of RE expansion</li><li><b>NMEEE (Energy Efficiency):</b> — PAT scheme; ESCO financing; ~229 Mt CO₂/yr abatement target —</li><li><b>Sustainable Habitat:</b> — — Energy-efficient buildings; urban transport; waste management</li><li><b>National Water Mission:</b> NMSHE (Himalayan Ecosystem) — 20% water-use efficiency improvement; basin-level planning — Glacier monitoring; ecosystem conservation (DST-led)</li><li><b>Green India Mission (GIM):</b> Afforestation 5 M ha; improve forest carbon sink &amp; livelihoods</li><li><b>NMSA (Sustainable Agriculture):</b> Soil health, organic farming, rainfed agriculture, National Bamboo Mission</li></ul></details>
+<details class="fold"><summary>Micro notes</summary><ul><li><b>Mission:</b> — — Key Focus / Achievement</li><li><b>National Solar Mission:</b> — — 100 GW target by 2022; >80 GW achieved by 2025; backbone of RE expansion</li><li><b>NMEEE (Energy Efficiency):</b> — PAT scheme; ESCO financing; ~229 Mt CO₂/yr abatement target —</li><li><b>Sustainable Habitat:</b> — — Energy-efficient buildings; urban transport; waste management</li><li><b>National Water Mission:</b> NMSHE (Himalayan Ecosystem) — 20% water-use efficiency improvement; basin-level planning — Glacier monitoring; ecosystem conservation (DST-led)</li><li><b>Green India Mission (GIM):</b> Afforestation 5 M ha; improve forest carbon sink &amp; livelihoods</li><li><b>NMSA (Sustainable Agriculture):</b> Soil health, organic farming, rainfed agriculture, National Bamboo Mission</li></ul></details>
 
 India: 3rd largest emitter (7.5% global share) but only 4% historical emissions; per capita 1.3 t CO₂/yr. Approach grounded in CBDR - RC → right to development while transitioning to green economy.
 
@@ -16,13 +16,11 @@ India: 3rd largest emitter (7.5% global share) but only 4% historical emissions;
 
 | Mission |  |  | Key Focus / Achievement |
 | --- | --- | --- | --- |
-| National Solar Mission |  |  | 100 GW target by 2022; \>80 GW achieved by 2025; backbone of RE expansion |
+| National Solar Mission |  |  | 100 GW target by 2022; >80 GW achieved by 2025; backbone of RE expansion |
 | NMEEE (Energy Efficiency) |  | PAT scheme; ESCO financing; ~229 Mt CO₂/yr abatement target |  |
 | Sustainable Habitat |  |  | Energy-efficient buildings; urban transport; waste management |
 | National Water Mission | NMSHE (Himalayan Ecosystem) | 20% water-use efficiency improvement; basin-level planning | Glacier monitoring; ecosystem conservation (DST-led) |
-
 | Green India Mission (GIM) | Afforestation 5 M ha; improve forest carbon sink & livelihoods |
-| --- | --- |
 | NMSA (Sustainable Agriculture) | Soil health, organic farming, rainfed agriculture, National Bamboo Mission |
 | NMSKCC (Strategic Knowledge) | Climate R&D; fund universities & think-tanks for climate solutions |
 | NPCCHH (Climate & Health) | Climate-health awareness, capacity building, preparedness & response |

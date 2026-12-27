@@ -23,4 +23,4 @@ title: Research methods
 - **Validity:** Actually captures the true social concept (a questionnaire may be reliable yet invalid if respondents give socially desirable answers!).
 - **Methodological Triangulation:** Pairing surveys with in-depth interviews (e.g., NFHS data + village ethnography) gives both *what* and *why*.
 
-<div class="src"><h3>References &amp; Further Reading</h3><ul><li>Alan Bryman, <em>Social Research Methods</em>.</li><li>M. N. Srinivas, <em>The Remembered Village</em> (classic Indian fieldwork).</li></ul></div>
+<div class="src"><h3>References &amp; Further Reading</h3><ul><li><b>Optional Core Texts:</b> IGNOU (ESO/BSO/MSO booklets — <a href="https://egyankosh.ac.in/">eGyanKosh</a>) &amp; standard sociological theory texts.</li><li>Alan Bryman, <em>Social Research Methods</em>.</li><li>M. N. Srinivas, <em>The Remembered Village</em> (classic Indian fieldwork).</li></ul></div>

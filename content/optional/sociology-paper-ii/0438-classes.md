@@ -14,4 +14,4 @@ title: Classes
 - **Industrial / Gig Class:** Casualisation, contractualisation, weak union density (**~90% informal**); **footloose labour** (**Jan Breman**) circulating between village &amp; city.
 - **Indian Middle Class (**B. B. Mishra** / **Satish Deshpande**):** Evolved from Nehruvian state-salariat to globalised IT/corporate consumers shaping urban policy, real estate, and aspirational politics.
 
-<div class="src"><h3>References &amp; Further Reading</h3><ul><li>Andre Beteille, <em>Caste, Class and Power</em>.</li><li>Satish Deshpande, <em>Contemporary India: A Sociological View</em>.</li></ul></div>
+<div class="src"><h3>References &amp; Further Reading</h3><ul><li><b>Optional Core Texts:</b> IGNOU (ESO/BSO/MSO booklets — <a href="https://egyankosh.ac.in/">eGyanKosh</a>) &amp; standard sociological theory texts.</li><li>Andre Beteille, <em>Caste, Class and Power</em>.</li><li>Satish Deshpande, <em>Contemporary India: A Sociological View</em>.</li></ul></div>

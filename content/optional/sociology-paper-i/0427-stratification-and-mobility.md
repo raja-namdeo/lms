@@ -22,4 +22,4 @@ title: Stratification and mobility
 - **Ralph Turner:** *Contest mobility* (open US ideal) vs *Sponsored mobility* (elite selection early, e.g., coaching/legacy networks).
 - **Poverty &amp; Deprivation:** Absolute (calorie/income line) vs Relative (**Peter Townsend** — inability to participate in normal social life); **Social Exclusion** (Amartya Sen — capability deprivation).
 
-<div class="src"><h3>References &amp; Further Reading</h3><ul><li>Haralambos &amp; Holborn — Social Stratification &amp; Class.</li><li>Dipankar Gupta, <em>Social Stratification</em> (Indian lens).</li></ul></div>
+<div class="src"><h3>References &amp; Further Reading</h3><ul><li><b>Optional Core Texts:</b> IGNOU (ESO/BSO/MSO booklets — <a href="https://egyankosh.ac.in/">eGyanKosh</a>) &amp; standard sociological theory texts.</li><li>Haralambos &amp; Holborn — Social Stratification &amp; Class.</li><li>Dipankar Gupta, <em>Social Stratification</em> (Indian lens).</li></ul></div>

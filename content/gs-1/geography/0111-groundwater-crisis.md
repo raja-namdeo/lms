@@ -54,9 +54,7 @@ Climatic:
 | --- | --- | --- | --- |
 | Chinook | USA (eastern Rockies) | Warm, dry wind; melts snow rapidly; called 'snow eater'; early spring wheat sowing |  |
 | Foehn | Switzerland/Alps | Warming effect in valleys; ripening of |  |
-
 | WIND | REGION | grapes and green pastures | IMPORTANCE |
-| --- | --- | --- | --- |
 | Harmattan | Sahara Desert | Pleasant weather at coast; called 'doctor winds'; sometimes causes dust storms |  |
 | Sirocco | Sahara to Mediterranean |  | Blood rain in Italy; harmful for agriculture; hot and dry |
 | Mistral | Spain-France | Adversely affects air flights; drops temperature to sub-zero levels |  |

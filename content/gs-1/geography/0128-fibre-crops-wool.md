@@ -9,7 +9,7 @@ title: Fibre crops Wool
 
 Geographical Requirements:
 
-- Warm, dry ideal; 21°C in summers; temperate \> tropical conditions preferred
+- Warm, dry ideal; 21°C in summers; temperate > tropical conditions preferred
 - 38-89 cm rainfall; damp and wet conditions encourage diseases (foot rot) and spread of parasites
 - Pastures: moderate food supply of grasses and herbs; grasslands ideal (NZ, British, Australian tussocky grasslands) Location:
 - Most production in southern continents → Australia, NZ, South Africa, Argentina, Patagonia (rain shadow) Location of Woollen Manufacturing:

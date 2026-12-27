@@ -32,9 +32,7 @@ title: Accountability
 | Legislative Oversight | Examines govt spending & policy; questions officials | PAC, Estimates Committee, Parliament |
 | Judicial Review | Strikes down unconstitutional executive/legislative acts | Supreme Court, High Courts |
 | Financial Audits | Audits all expenditure from Consolidated Fund of India | CAG of India |
-
 | RTI Act, 2005 | Citizens request government info → makes governance open | Central/State Info Commissions |
-| --- | --- | --- |
 | Decentralization | Power closer to people = local accountability | PRIs via 73rd & 74th Amendment |
 | Whistleblower Protection | Protects those exposing corruption / abuse of power | Whistleblowers Protection Act, 2014 |
 | Anti-Corruption Watchdogs | Investigate & prosecute public servants | Lokpal (2013), CVC, CBI |

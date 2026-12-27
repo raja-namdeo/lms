@@ -2,20 +2,22 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen, CheckSquare, Columns2, Eye, FileDown, Printer, Sparkles, Square, Type, ZoomIn, ZoomOut
 } from 'lucide-react';
-import type { Chapter, ChapterMeta, Exam } from '../types';
+import type { AtlasMap, Chapter, ChapterMeta, Exam } from '../types';
 import { api } from '../services/api';
 import { BrandEmblem } from '../components/BrandEmblem';
 import { PedagogicalBlock } from '../components/PedagogicalBlocks';
+import { getAutoDiagramsForChapter } from '../components/VisualDiagrams';
 import { chaptersToMarkdown, downloadTextFile } from '../components/MarkdownExporter';
 import { printBookletElement } from '../components/BookletPrintEngine';
 
 interface Props {
   exam: Exam;
   chapters: ChapterMeta[];
+  atlasMaps?: AtlasMap[];
   preselectedChapterId?: string;
 }
 
-export function BookletExportView({ exam, chapters, preselectedChapterId }: Props) {
+export function BookletExportView({ exam, chapters, atlasMaps = [], preselectedChapterId }: Props) {
   const subjects = useMemo(() => [...new Set(chapters.map(c => c.subject))], [chapters]);
   const [mode, setMode] = useState<'single' | 'multi' | 'subject'>(preselectedChapterId ? 'single' : 'subject');
   const [subject, setSubject] = useState(subjects[0] || '');
@@ -361,7 +363,7 @@ export function BookletExportView({ exam, chapters, preselectedChapterId }: Prop
                         <div className="leading-tight">
                           <div className="text-lg font-extrabold tracking-[0.14em] uppercase">Toppercompass</div>
                           <div className="text-[10px] uppercase tracking-[0.2em] text-amber-300 font-semibold">
-                            Official Study Edition
+                            Prepare · Practice · Perform.
                           </div>
                         </div>
                       </div>
@@ -499,11 +501,12 @@ export function BookletExportView({ exam, chapters, preselectedChapterId }: Prop
                           )}
                         </div>
 
-                        {/* Dense Two-Column Chapter Body */}
+                        {/* Dense Two-Column Chapter Body (Micro notes & Active recall auto-expanded) */}
                         <div className="tc-booklet-chapter-body">
                           {ch.blocks.map(b => (
-                            <PedagogicalBlock key={b.id} block={b} highlight={false} />
+                            <PedagogicalBlock key={b.id} block={b} highlight={false} expandDetails={true} />
                           ))}
+                          {getAutoDiagramsForChapter(ch, atlasMaps)}
                         </div>
 
                         {/* Visible In-Sheet Book Footer (No Toppercompass here!) */}
@@ -527,7 +530,7 @@ export function BookletExportView({ exam, chapters, preselectedChapterId }: Prop
                   <div className="h-1 w-24 rounded-full bg-gradient-to-r from-[#d97706] via-white to-[#138808] my-6" />
                   <div className="text-2xl sm:text-4xl font-extrabold tracking-[0.16em] uppercase">Toppercompass</div>
                   <div className="text-xs uppercase tracking-[0.22em] text-amber-300 font-semibold mt-2">
-                    Zero Clutter · Pure Ranker Focus
+                    Prepare · Practice · Perform.
                   </div>
                   <p className="text-sm text-white/80 max-w-md mt-6 leading-relaxed">
                     Structured {exam.title} Handbook · {loaded.length} chapter{loaded.length === 1 ? '' : 's'} compiled on {compiledDate}.

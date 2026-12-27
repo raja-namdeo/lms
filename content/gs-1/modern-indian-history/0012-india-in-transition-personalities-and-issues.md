@@ -68,9 +68,7 @@ British expanded through wars, diplomacy & policy tools. Company rule (1757-1858
 | 4th Anglo-Mysore | 1799 | Lord Wellesley vs Tipu | Tipu killed; Mysore partitioned |
 | 1st Anglo-Maratha | 1775-82 | British vs Marathas | Treaty of Salbai; status quo |
 | 2nd Anglo-Maratha | 1803-05 | Lord Wellesley vs Marathas | British gained Delhi, Agra, Orissa |
-
 | 3rd Anglo-Maratha | 1817-18 | Lord Hastings vs Peshwa | End of Maratha power; Peshwa exiled to Bithur |
-| --- | --- | --- | --- |
 | 1st Anglo-Sikh | 1845-46 | Lord Hardinge vs Sikhs | Treaty of Lahore; Kashmir sold to Gulab Singh |
 | 2nd Anglo-Sikh | 1848-49 | Lord Dalhousie vs Sikhs | Punjab annexed |
 | 1st Anglo-Afghan | 1839-42 | Lord Auckland | Disastrous; British retreat from Kabul |

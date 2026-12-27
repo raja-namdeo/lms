@@ -33,9 +33,7 @@ title: Quality of service delivery
 | --- | --- |
 | Resource | Limited budgets + staff shortages → forced quality compromise |
 | Structural | Red tape, complex procedures → delays, inefficiency, exclusion |
-
 | Coordination | Siloed departments, conflicting mandates → service gaps at the seams |
-| --- | --- |
 | Political | Populism over need; partisan fund diversion; electoral short-termism |
 | Technology | Digital divide; poor tech adoption; last-mile connectivity gaps |
 | Demand-side | Balancing diverse groups (age, income, geography) equitably is near-impossible |

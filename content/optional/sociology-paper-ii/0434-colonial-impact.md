@@ -14,4 +14,4 @@ title: Colonial impact
 - **Rise of New Middle Class &amp; Nationalism (**A. R. Desai**):** English education created doctors, lawyers, and journalists leading both social reform (*Sati Act 1829, Widow Remarriage Act 1856*) and anti-colonial politics.
 - **Hardening of Identities:** Decennial Census ranked castes hierarchically, sparking *caste sabhas* lobbying for status — fueling both **anti-caste emancipation** and **modern caste politics**.
 
-<div class="src"><h3>References &amp; Further Reading</h3><ul><li>A. R. Desai, <em>Social Background of Indian Nationalism</em>.</li><li>Bipan Chandra, <em>India’s Struggle for Independence</em>.</li></ul></div>
+<div class="src"><h3>References &amp; Further Reading</h3><ul><li><b>Optional Core Texts:</b> IGNOU (ESO/BSO/MSO booklets — <a href="https://egyankosh.ac.in/">eGyanKosh</a>) &amp; standard sociological theory texts.</li><li>A. R. Desai, <em>Social Background of Indian Nationalism</em>.</li><li>Bipan Chandra, <em>India’s Struggle for Independence</em>.</li></ul></div>

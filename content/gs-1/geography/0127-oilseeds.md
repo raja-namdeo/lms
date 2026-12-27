@@ -29,11 +29,11 @@ TEA
 - Contains tiny oil cells (peculiar flavour) and tannic acid/thein in leaves Two Species:
 - Assam variety: Black tea; consumed with milk/sugar; popular in US and Europe; taller with large leaves; best for large-scale commercial cultivation
 - Chinese variety: Green tea; widely consumed in Far East; short plant with smaller leaves Growing Conditions:
-- Climate: \>21°C during growing season (\>8 months); warm summer + frequent rain increase annual pickings; below freezing temperatures damage plants
+- Climate: >21°C during growing season (>8 months); warm summer + frequent rain increase annual pickings; below freezing temperatures damage plants
 - Highlands: Cannot tolerate standing water/waterlogging; best grown on well-drained hill slopes
 - Soil: Deep and friable; slightly acidic without calcium; presence of iron desirable; volcanic ash = excellent; N intake very high → regular manuring essential
 - Labour: Labour-intensive; female labour preferred for picking (tedious; requires skill and patience); done entirely by hand World Production:
-- India \> Sri Lanka \> China \> Japan \> Indonesia \> Bangladesh \> Malaysia India Distribution:
+- India > Sri Lanka > China > Japan > Indonesia > Bangladesh > Malaysia India Distribution:
 - Kerala → Nilgiris Hills (high quality)
 - Assam and Khasi hills → 3,500 ft (greatest yield due to huge estates)
 - Darjeeling → 4,500 ft (best quality tea)
@@ -52,7 +52,7 @@ TEA
 - Upland: Well-drained, cool; best quality from high elevation slopes (2,000-6,000 ft); slopes facing sea benefit from sea mist
 - Soil: Well-drained volcanic soil like Terra Roxa of Brazil (rich in potash + organic material); yield declines sharply when soil exhausted
 - Labour: Handpicked — no machinery possible; every stage labour-intensive Coffee producing states
-- Kerala, Karnataka, Tamilnadu. India primarily grows two main varieties of coffee: Arabica and Robusta. Grown under a dense canopy of shade trees and intercropped with spices, Indian coffee is known for its unique flavor and aroma. Coffee producing countries Brazil \> Vietnam \> Colombia \> Indonesia \> Ethiopia
+- Kerala, Karnataka, Tamilnadu. India primarily grows two main varieties of coffee: Arabica and Robusta. Grown under a dense canopy of shade trees and intercropped with spices, Indian coffee is known for its unique flavor and aroma. Coffee producing countries Brazil > Vietnam > Colombia > Indonesia > Ethiopia
 
 <details class="fold"><summary>Active recall questions</summary><details class="q"><summary>What do you recall about “Rainfall”?</summary><p>50-75 cm; dry winter needed at ripening; 91% of groundnut area under kharif</p></details><details class="q"><summary>What do you recall about “Soil”?</summary><p>Well-drained light sandy loams, loams, red, yellow and black cotton soils</p></details><details class="q"><summary>What do you recall about “Susceptibility”?</summary><p>Highly susceptible to frost, prolonged drought, continuous rain and stagnant water Why Yellow Revolution Failed to Sustain:</p></details><details class="q"><summary>What do you recall about “Change in cropping pattern”?</summary><p>decrease in area under oilseeds Government Initiatives:</p></details><details class="q"><summary>What do you recall about “ISOPOM”?</summary><p>Integrated Scheme for Oilseeds, Oil Palm, Pulses and Maize Development Programme</p></details><details class="q"><summary>What do you recall about “PM-AASHA”?</summary><p>Pradhan Mantri Annadata Aay Sanrakshan Abhiyan → robust procurement mechanism</p></details></details>
 

@@ -21,4 +21,4 @@ title: Politics and society
 - **Why movements emerge:** Relative Deprivation (**Merton/Gurr**), Resource Mobilisation (**Tilly/McCarthy**), Political Opportunity Structure.
 - **Contemporary lens:** Digital mobilisation (social media accelerating protests *yet* vulnerable to polarisation and echo chambers).
 
-<div class="src"><h3>References &amp; Further Reading</h3><ul><li>Haralambos &amp; Holborn — Power, Politics and the State.</li><li>Anthony Giddens, <em>Sociology</em> — Politics &amp; Social Movements.</li></ul></div>
+<div class="src"><h3>References &amp; Further Reading</h3><ul><li><b>Optional Core Texts:</b> IGNOU (ESO/BSO/MSO booklets — <a href="https://egyankosh.ac.in/">eGyanKosh</a>) &amp; standard sociological theory texts.</li><li>Haralambos &amp; Holborn — Power, Politics and the State.</li><li>Anthony Giddens, <em>Sociology</em> — Politics &amp; Social Movements.</li></ul></div>

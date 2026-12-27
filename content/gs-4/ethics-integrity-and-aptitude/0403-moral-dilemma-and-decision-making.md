@@ -54,9 +54,7 @@ Examples:
 | --- | --- | --- | --- |
 | Utilitarianism (Bentham / Mill) | Greatest good for the greatest number → evaluate outcomes, not just intentions | Minority interests often sacrificed | Policy-making, COVID lockdowns |
 | Rights-Based (Kant / Dworkin) | Every person has inalienable rights that must be respected regardless of consequences | Perfect consensus rarely achieved in diverse societies like India | DPDP Act 2023, human rights frameworks |
-
 | Justice Approach (Rawls) | Give each their due; design rules from behind a 'veil of ignorance' → without knowing your own position in society | Definition of justice is contested → Naxals too claim justice for their cause | Reservation policy, welfare schemes |
-| --- | --- | --- | --- |
 | Virtue Ethics (Aristotle) | Be good from within → not because of external rules or fear of punishment. Character over compliance. | Virtue is subjective; differs across persons and cultures | Civil service integrity, leadership under pressure |
 | Kantian Imperative (Categorical) | Act only as per a rule you'd want universalised: 'What if everyone did this?' Treat humanity as an end, never merely a means. | Ignores consequences; can be rigid in complex situations | Anti-corruption, data ethics (DPDP), AI governance |
 | Gandhi's Talisman | Think of the poorest, weakest person → will this decision help them? The last person in line is the moral test. | May be impractical in large-scale macro-policy trade-offs | PM POSHAN, MGNREGS, Jan Dhan Yojana |

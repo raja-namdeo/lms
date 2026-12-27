@@ -12,4 +12,4 @@ title: Population
 - **Why Fertility Declines (Sociological View):** Women’s education, delayed marriage, infant survival, urbanisation, and aspirational shift from *quantity* to *quality* of children (**Easterlin / Caldwell**).
 - **Policy Priorities:** Shift from coercive *two-child caps* to **voluntary reproductive choice, girls’ secondary education, job-rich growth, care infrastructure for elders, and portable migrant rights**.
 
-<div class="src"><h3>References &amp; Further Reading</h3><ul><li>NFHS-5 Key Findings &amp; Economic Survey — Demographics chapters.</li><li>UNFPA India Ageing Report.</li></ul></div>
+<div class="src"><h3>References &amp; Further Reading</h3><ul><li><b>Optional Core Texts:</b> IGNOU (ESO/BSO/MSO booklets — <a href="https://egyankosh.ac.in/">eGyanKosh</a>) &amp; standard sociological theory texts.</li><li>NFHS-5 Key Findings &amp; Economic Survey — Demographics chapters.</li><li>UNFPA India Ageing Report.</li></ul></div>

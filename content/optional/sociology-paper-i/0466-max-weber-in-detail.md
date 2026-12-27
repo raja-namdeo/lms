@@ -24,4 +24,4 @@ title: Max Weber in detail
 - **R. H. Tawney / Kurt Samuelsson:** Capitalism flourished in Catholic Venice/Antwerp too; causation could run *both ways*.
 - Weber’s reading of India/Hinduism (*other-worldly asceticism*) under-appreciated thriving indigenous merchant castes (Marwaris, Chettiars, Jains).
 
-<div class="src"><h3>References &amp; Further Reading</h3><ul><li>George Ritzer, <em>Classical Sociological Theory</em> — Max Weber.</li><li>Raymond Aron, <em>Main Currents in Sociological Thought</em>.</li></ul></div>
+<div class="src"><h3>References &amp; Further Reading</h3><ul><li><b>Optional Core Texts:</b> IGNOU (ESO/BSO/MSO booklets — <a href="https://egyankosh.ac.in/">eGyanKosh</a>) &amp; standard sociological theory texts.</li><li>George Ritzer, <em>Classical Sociological Theory</em> — Max Weber.</li><li>Raymond Aron, <em>Main Currents in Sociological Thought</em>.</li></ul></div>

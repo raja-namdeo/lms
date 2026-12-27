@@ -1,4 +1,4 @@
-name: CI Build Check
+name: CI Build & Quality Check
 
 on:
   push:
@@ -6,12 +6,29 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
-  build:
+  verify:
+    name: Typecheck, Build, DB Seed & Hygiene
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Secret, DB & non-public keyword hygiene check (tracked files)
+        run: |
+          if git ls-files | grep -E '(^\.env$|^data/|toppercompass\.db|^temp/)'; then
+            echo "::error::Secrets, local SQLite DB, or temp/ notes must NOT be committed!"
+            exit 1
+          fi
+          if grep -rliE 'vision\s*ias|visionias|nitin\s*sangwan' src content db index.html public server.js; then
+            echo "::error::Found disallowed non-public brand reference!"
+            exit 1
+          fi
+          echo "Hygiene checks passed!"
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
@@ -22,5 +39,46 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Syntax check backend & DB modules
+        run: |
+          node --check server.js
+          node --check db/database.js
+          node --check db/seed.js
+          node --check db/turso.js
+          node --check db/migrate-turso.js
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
       - name: Build production bundle
         run: npm run build
+
+      - name: Verify fresh SQLite seed & counts
+        run: |
+          node db/seed.js --force
+          node -e "
+            import('./db/database.js').then(({ getDb }) => {
+              const db = getDb();
+              const counts = {
+                exams: db.prepare('SELECT COUNT(*) c FROM exams').get().c,
+                chapters: db.prepare('SELECT COUNT(*) c FROM chapters').get().c,
+                prelims: db.prepare('SELECT COUNT(*) c FROM pyq_prelims').get().c,
+                mains: db.prepare('SELECT COUNT(*) c FROM pyq_mains').get().c,
+                maps: db.prepare('SELECT COUNT(*) c FROM atlas_maps').get().c
+              };
+              console.log('DB Counts:', counts);
+              if (counts.chapters < 400 || counts.prelims < 1000 || counts.mains < 800 || counts.maps < 8) {
+                console.error('Seed verification failed!', counts);
+                process.exit(1);
+              }
+            });
+          "
+
+      - name: Verify PWA & SEO assets exist
+        run: |
+          test -f dist/index.html
+          test -f public/manifest.json
+          test -f public/sw.js
+          test -f public/icon.svg
+          test -f public/robots.txt
+          test -f public/sitemap.xml

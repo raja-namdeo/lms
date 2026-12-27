@@ -56,7 +56,7 @@ Water is the most critical agricultural input → India faces a deepening water 
 ### Data
 
 - Water stress: Per capita water availability: 5178 m³ (1951) → 1544 m³ (2011) → projected 1140 m³ by 2050; India identified as "water-stressed" nation.
-- Agriculture's share: \>80% of freshwater consumption; 60% is groundwater; 52% of net sown area is rainfed → yield 3x lower than irrigated.
+- Agriculture's share: >80% of freshwater consumption; 60% is groundwater; 52% of net sown area is rainfed → yield 3x lower than irrigated.
 - Quality: India ranks 120/122 on WaterAid's Water Quality Index; 70% of water contaminated; Indo-Gangetic basin has crossed groundwater depletion tipping point (UN 2023).
 - Irrigation gap: IPC – IPU gap = 23 mn ha (Dalwai Panel); irrigation coverage = 55% of GCA (2020-21) up from 49.3% in 2015-16.
 - Virtual water: India exports 24% of global virtual water trade → we export water-intensive crops and import less water-intensive commodities (IWAP).

@@ -81,9 +81,7 @@ India’s Installed Power Capacity (approx.
 | --- | --- | --- | --- | --- |
 | Maintenance cost |  | Lower; de-silting and weeding needed |  | Higher due to tremendous heat output |
 | Fuel cost | Transmission cost | Free (flowing water) | Higher (remote locations) | Ongoing fuel cost Lower (closer to markets) |
-
 | Aspect | HEP | Thermal (TPP) |
-| --- | --- | --- |
 | Efficiency | ~85% | ~25% overall |
 
 - Key: Most countries build BOTH HEP and TPP, connected to national grids. TPPs run at stable full capacity; HEPs are regulated to meet varying demand. Fig., Hydroelectric Power Plants

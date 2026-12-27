@@ -12,4 +12,4 @@ title: Visions of change
 - **Law as an Agent of Change:** Works best when paired with **civil society awareness, education, and economic opportunity** (compare strong impact of RTE enrolment vs stubborn persistence of dowry/child marriage).
 - **Welfare to Empowerment:** Shift from top-down charity toward rights-based frameworks (**MGNREGA, NFSA, RTI**) and capability building (**Amartya Sen**).
 
-<div class="src"><h3>References &amp; Further Reading</h3><ul><li>Granville Austin, <em>The Indian Constitution: Cornerstone of a Nation</em>.</li><li>Jean Drèze &amp; Amartya Sen, <em>An Uncertain Glory</em>.</li></ul></div>
+<div class="src"><h3>References &amp; Further Reading</h3><ul><li><b>Optional Core Texts:</b> IGNOU (ESO/BSO/MSO booklets — <a href="https://egyankosh.ac.in/">eGyanKosh</a>) &amp; standard sociological theory texts.</li><li>Granville Austin, <em>The Indian Constitution: Cornerstone of a Nation</em>.</li><li>Jean Drèze &amp; Amartya Sen, <em>An Uncertain Glory</em>.</li></ul></div>

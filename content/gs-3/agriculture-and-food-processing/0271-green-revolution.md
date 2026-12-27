@@ -79,7 +79,7 @@ India is the largest global millet producer (20% of world, 80% of Asia) → FAO 
 ### Introduction
 
 - Historical: Cultivated since Indus Valley civilisation; traditional staple for semi-arid India; grown in 131 countries; staple for 600 mn people in Asia and Africa.
-- India's position: 20% of world production; 80% of Asia's production; top 3 producers: India, Nigeria, China (\>55% global). Millet cultivation area declined: 41 mn ha (1980s) → 15 mn ha now.
+- India's position: 20% of world production; 80% of Asia's production; top 3 producers: India, Nigeria, China (>55% global). Millet cultivation area declined: 41 mn ha (1980s) → 15 mn ha now.
 - Types: Major millets: sorghum (jowar), pearl millet (bajra), finger millet (ragi); Minor millets: foxtail, kodo, little millet, barnyard, proso.
 - Advantages: Drought-resistant; short growing season (70-100 days vs 120-150 for paddy); low water need (350-500 mm vs 600-1200 mm); naturally gluten-free; low glycemic index; high protein, fibre, micronutrients.
 
@@ -94,7 +94,7 @@ India is the largest global millet producer (20% of world, 80% of Asia) → FAO 
 ### Issues
 
 - Declining area: MSP policy biased towards rice/wheat; millet cultivation area halved since 1980s → farmers switch to better-supported crops.
-- Consumer preference: \<10% rural and urban households consume millets (NSSO); "poor man's food" stigma; taste perception barrier; limited processed/branded millet products.
+- Consumer preference: <10% rural and urban households consume millets (NSSO); "poor man's food" stigma; taste perception barrier; limited processed/branded millet products.
 - Processing challenges: Labour- intensive dehulling; absence of affordable, mechanised small-scale processing units; limited value-added product range.
 - Market gaps: Limited retail availability; higher price than rice/wheat for low-income consumers; no dedicated millet procurement under NFSA.
 

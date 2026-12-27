@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Bot, Maximize2, Minimize2, PanelLeft, Search, Shield, X
+  Bell, Bot, CreditCard, Lock, Maximize2, Minimize2, PanelLeft, Search, Shield, Timer, X
 } from 'lucide-react';
 import type {
   ActiveRoute, AIConfig, Chapter, ChapterMeta, Profile, ProfilePrefs, ProfileState, UserNote
@@ -11,18 +11,23 @@ import { SyllabusSidebar } from './components/SyllabusSidebar';
 import { ProfileDrawer } from './components/ProfileDrawer';
 import { AIChatDrawer } from './components/AIChatDrawer';
 import { LandingPage } from './components/LandingPage';
+import { OnboardingModal } from './components/OnboardingModal';
+import { PricingModal } from './components/PricingModal';
+import { PWAInstallPrompt } from './components/PWAInstallPrompt';
+import { PomodoroWidget } from './components/PomodoroWidget';
 import { NotFoundView } from './components/NotFoundView';
 import { HomeView } from './views/HomeView';
 import { ChapterReaderView } from './views/ChapterReaderView';
 import { BookletExportView } from './views/BookletExportView';
 import { TestsView } from './views/TestsView';
+import { VideosView } from './views/VideosView';
 import {
   AdminCurriculumView, AISettingsView, AnalyticsView, BookmarksView,
   BooksView, MapsAtlasView, PlanView, SettingsView, SyllabusView
 } from './views/ToolsViews';
 
 const VALID_ROUTES = new Set<string>([
-  'home', 'tests', 'analytics', 'bookmarks', 'syllabus', 'books', 'maps', 'booklet', 'plan', 'ai', 'admin', 'settings'
+  'home', 'tests', 'analytics', 'bookmarks', 'syllabus', 'books', 'maps', 'videos', 'booklet', 'plan', 'ai', 'admin', 'settings'
 ]);
 
 function parseUrlRoute(): { route: ActiveRoute | 'notfound'; chapterId: string } {
@@ -54,6 +59,45 @@ export function App() {
   const [sessionSec, setSessionSec] = useState(0);
   const [chatOpen, setChatOpen] = useState(false);
   const [chatCtx, setChatCtx] = useState<{ title: string; context: string }>({ title: '', context: '' });
+  const [pricingOpen, setPricingOpen] = useState(false);
+  const [pomoOpen, setPomoOpen] = useState(false);
+  const [dueReminder, setDueReminder] = useState<{ id: string; text: string; time: string } | null>(null);
+  const [firedRemIds, setFiredRemIds] = useState<string[]>([]);
+
+  // Global Reminder Pop-Up Checker (runs every 20s)
+  useEffect(() => {
+    const checkReminders = () => {
+      try {
+        const raw = localStorage.getItem('tc_study_reminders_v1');
+        if (!raw) return;
+        const list = JSON.parse(raw) as Array<{ id: string; text: string; time: string; done: boolean }>;
+        const now = new Date();
+        const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        const hit = list.find(r => !r.done && r.time === hhmm && !firedRemIds.includes(`${r.id}-${hhmm}`));
+        if (hit) {
+          setFiredRemIds(prev => [...prev, `${hit.id}-${hhmm}`]);
+          setDueReminder(hit);
+          if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+            new Notification('Toppercompass Reminder', { body: hit.text });
+          }
+        }
+      } catch {}
+    };
+    const t = setInterval(checkReminders, 20000);
+    return () => clearInterval(t);
+  }, [firedRemIds]);
+
+  const highlightSearchText = (text: string, q: string) => {
+    const clean = q.trim();
+    if (!clean || !text) return text;
+    const escaped = clean.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const parts = text.split(new RegExp(`(${escaped})`, 'gi'));
+    return parts.map((part, i) =>
+      part.toLowerCase() === clean.toLowerCase()
+        ? <mark key={i} className="bg-amber-200 dark:bg-amber-500/40 text-[#0b2545] dark:text-amber-100 rounded px-0.5 font-semibold">{part}</mark>
+        : part
+    );
+  };
 
   const enterFocusMode = async () => {
     setFocusMode(true);
@@ -136,6 +180,7 @@ export function App() {
       syllabus: 'Syllabus Tracker — Toppercompass',
       books: 'Booklist — Toppercompass',
       maps: 'Maps Atlas — Toppercompass',
+      videos: 'Video Lectures — Toppercompass',
       booklet: 'Booklet PDF Export — Toppercompass',
       plan: 'Study Plan — Toppercompass',
       ai: 'AI Mentor Settings — Toppercompass',
@@ -203,20 +248,24 @@ export function App() {
     };
   }, [boot?.activeProfile?.id]);
 
-  const handleSelectExam = async (examId: string) => {
-    setActiveExamId(examId);
+  const handleSelectExam = useCallback(async (examId: string) => {
+    startTransition(() => {
+      setActiveExamId(examId);
+      setActiveChapterId('');
+      setRoute('home');
+    });
     const ex = await api.getExam(examId);
-    setExamData(ex);
-    setActiveChapterId('');
-    setRoute('home');
+    startTransition(() => setExamData(ex));
     if (boot?.activeProfile) {
       await api.updateProfile(boot.activeProfile.id, { exam_id: examId });
     }
-  };
+  }, [boot?.activeProfile]);
 
-  const handleSelectChapter = (id: string) => {
-    setActiveChapterId(id);
-    setRoute('chapter');
+  const handleSelectChapter = useCallback((id: string) => {
+    startTransition(() => {
+      setActiveChapterId(id);
+      setRoute('chapter');
+    });
     window.scrollTo({ top: 0, behavior: 'smooth' });
     api.getChapter(id)
       .then(res => {
@@ -224,7 +273,7 @@ export function App() {
         setChatCtx({ title: res.chapter.title, context: ctx });
       })
       .catch(() => {});
-  };
+  }, []);
 
   const handleAddHighlight = async (text: string, color: 'yellow' | 'green' | 'blue' | 'rose') => {
     if (!boot?.activeProfile || !activeChapterId) return;
@@ -341,7 +390,7 @@ export function App() {
     await api.toggleBook(boot.activeProfile.id, bookId, stage, checked);
   };
 
-  const handleSaveAIConfig = async (cfg: AIConfig) => {
+  const handleSaveAIConfig = async (cfg: Partial<AIConfig> & { clearKey?: boolean }) => {
     const saved = await api.saveAIConfig(cfg);
     setBoot(b => b ? { ...b, aiConfig: saved } : b);
   };
@@ -387,18 +436,22 @@ export function App() {
 
   if (boot.auth && !boot.auth.authenticated) {
     return (
-      <LandingPage
-        enableDefaultLogin={boot.auth.enableDefaultLogin}
-        googleEnabled={boot.auth.googleEnabled}
-        onDefaultLogin={async role => {
-          await api.defaultLogin(role);
-          await loadBootstrap();
-        }}
-        onGoogleLogin={async (email, name) => {
-          await api.googleLogin(email, name);
-          await loadBootstrap();
-        }}
-      />
+      <>
+        <LandingPage
+          enableDefaultLogin={boot.auth.enableDefaultLogin}
+          googleEnabled={boot.auth.googleEnabled}
+          googleClientId={boot.auth.googleClientId}
+          onDefaultLogin={async role => {
+            await api.defaultLogin(role);
+            await loadBootstrap();
+          }}
+          onGoogleCredential={async credential => {
+            await api.googleLogin(credential);
+            await loadBootstrap();
+          }}
+        />
+        <PWAInstallPrompt />
+      </>
     );
   }
 
@@ -421,14 +474,14 @@ export function App() {
             <PanelLeft className="w-4 h-4" />
           </button>
 
-          {/* Toppercompass Brand Emblem (compact on narrow phones) */}
+          {/* Toppercompass Brand Emblem (ALWAYS visible on phone navbar!) */}
           <button
             type="button"
             onClick={() => setRoute('home')}
-            className="flex items-center gap-2 text-left shrink-0 group"
+            className="flex items-center gap-1.5 sm:gap-2 text-left shrink-0 group min-w-0"
           >
-            <BrandEmblem size={30} />
-            <span className="hidden sm:inline font-serif font-extrabold text-[15px] tracking-tight text-[#0b2545] dark:text-white group-hover:text-[#c96a08] transition">
+            <BrandEmblem size={28} />
+            <span className="font-serif font-extrabold text-[13.5px] sm:text-[15px] tracking-tight text-[#0b2545] dark:text-white group-hover:text-[#c96a08] transition truncate">
               Toppercompass
             </span>
           </button>
@@ -452,17 +505,17 @@ export function App() {
               {mmss(sessionSec)}
             </span>
 
-            {/* Context-Aware AI Mentor Icon */}
+            {/* Custom Pomodoro Toggle Icon */}
             <button
               type="button"
-              onClick={() => setChatOpen(o => !o)}
-              aria-label="AI Study Mentor"
-              title="Context-aware AI Mentor"
+              onClick={() => setPomoOpen(o => !o)}
+              aria-label="Pomodoro Focus Timer"
+              title="Custom Pomodoro Timer"
               className={`w-9 h-9 rounded-lg border inline-flex items-center justify-center transition ${
-                chatOpen ? 'bg-[#c96a08] text-white border-[#c96a08]' : 'tc-surface tc-border tc-soft hover:border-[#c96a08]'
+                pomoOpen ? 'bg-[#0b2545] text-white border-[#0b2545]' : 'tc-surface tc-border tc-soft hover:border-[#0b2545]'
               }`}
             >
-              <Bot className="w-4 h-4" />
+              <Timer className="w-4 h-4" />
             </button>
 
             {/* Prominent Fullscreen Focus Reading Mode Icon + Tooltip */}
@@ -489,7 +542,7 @@ export function App() {
             {/* Minimal Circular Profile Avatar Trigger */}
             <button
               type="button"
-              onClick={() => setDrawerOpen(true)}
+              onClick={() => startTransition(() => setDrawerOpen(true))}
               title={`${profile.name} (${profile.role}) — Profile, Exam Switcher & Tools`}
               aria-label="Open profile menu"
               className="w-9 h-9 rounded-full text-white text-xs font-extrabold inline-flex items-center justify-center shadow-sm ring-2 ring-transparent hover:ring-[#0b2545]/30 transition"
@@ -533,6 +586,25 @@ export function App() {
 
         <main className="flex-1 min-w-0 px-3 sm:px-6 lg:px-8 py-5 sm:py-6">
           <div className={`mx-auto ${route === 'booklet' ? 'max-w-[1180px]' : prefs.width === 'wide' ? 'max-w-[1160px]' : 'max-w-[920px]'}`}>
+            {/* 7-Day Free Trial / Role Access Status Banner (Learners only) */}
+            {boot.access && !boot.access.isAdmin && !boot.access.paidExams?.length && (
+              <div className="tc-no-print mb-4 px-4 py-2.5 rounded-xl border border-amber-300/80 dark:border-amber-700 bg-amber-50/90 dark:bg-amber-950/35 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="text-amber-900 dark:text-amber-200 font-medium">
+                  {boot.access.trialActive ? (
+                    <><strong>7-Day Free Trial:</strong> {boot.access.trialDaysLeft} day{boot.access.trialDaysLeft === 1 ? '' : 's'} left of full access to courses, PYQs &amp; AI evaluator.</>
+                  ) : (
+                    <><strong>Trial Ended:</strong> You are on limited preview access. Upgrade to unlock all courses, mocks &amp; PDF downloads.</>
+                  )}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPricingOpen(true)}
+                  className="px-3 py-1 rounded-lg bg-[#0b2545] hover:bg-[#133256] text-white text-[11px] font-bold shrink-0"
+                >
+                  Upgrade Pass (₹299+)
+                </button>
+              </div>
+            )}
             {route === 'home' && (
               <HomeView
                 exam={activeExam}
@@ -545,40 +617,83 @@ export function App() {
                 onSelectExam={handleSelectExam}
                 onSelectChapter={handleSelectChapter}
                 onNavigate={setRoute}
+                onOpenPricing={() => setPricingOpen(true)}
+                onOpenPomodoro={() => setPomoOpen(true)}
               />
             )}
 
-            {route === 'chapter' && activeChapterId && (
-              <ChapterReaderView
-                chapterId={activeChapterId}
-                allChapters={examData.chapters}
-                profile={profile}
-                userNote={boot.state.userNotes[activeChapterId]}
-                highlights={boot.state.highlights?.[activeChapterId] || []}
-                isBookmarked={!!boot.state.bookmarks[activeChapterId]}
-                highlight={false}
-                aiConfig={boot.aiConfig}
-                examTitle={activeExam.title}
-                onSelectChapter={handleSelectChapter}
-                onUpdateNote={handleUpdateNote}
-                onToggleBookmark={handleToggleBookmark}
-                onAddHighlight={handleAddHighlight}
-                onDeleteHighlight={handleDeleteHighlight}
-                onOpenAIChat={(t, c) => { setChatCtx({ title: t, context: c }); setChatOpen(true); }}
-                onChapterSaved={handleChapterSaved}
-                onOpenBookletFor={cid => {
-                  setBookletPreselect(cid);
-                  setRoute('booklet');
-                }}
-              />
-            )}
+            {route === 'chapter' && activeChapterId && (() => {
+              const chIdx = examData.chapters.findIndex(c => c.id === activeChapterId);
+              const isLockedByTrial =
+                Boolean(boot.access && !boot.access.isAdmin && !boot.access.trialActive && !(boot.access.paidExams || []).includes(activeExamId)) &&
+                chIdx >= 2;
+              if (isLockedByTrial) {
+                return (
+                  <div className="tc-surface rounded-2xl p-8 text-center space-y-4 border tc-border shadow-sm my-6">
+                    <div className="w-12 h-12 mx-auto rounded-full bg-amber-100 dark:bg-amber-900/40 text-[#c96a08] flex items-center justify-center">
+                      <Lock className="w-6 h-6" />
+                    </div>
+                    <h2 className="font-serif text-xl font-bold tc-ink">Upgrade to unlock this chapter</h2>
+                    <p className="text-xs sm:text-sm tc-muted max-w-md mx-auto leading-relaxed">
+                      Your 7-day free trial has ended. You can still read the first <strong>3 sample chapters</strong> free — unlock the full {activeExam.title} course, 15-year PYQs, AI Mains evaluator &amp; A4 Booklet PDFs with an Exam Pass.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setPricingOpen(true)}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0b2545] hover:bg-[#133256] text-white text-xs sm:text-sm font-bold shadow"
+                    >
+                      <CreditCard className="w-4 h-4 text-amber-300" /> View Exam Passes (₹299+)
+                    </button>
+                  </div>
+                );
+              }
+              return (
+                <ChapterReaderView
+                  chapterId={activeChapterId}
+                  allChapters={examData.chapters}
+                  atlasMaps={examData.maps}
+                  profile={profile}
+                  userNote={boot.state.userNotes[activeChapterId]}
+                  highlights={boot.state.highlights?.[activeChapterId] || []}
+                  isBookmarked={!!boot.state.bookmarks[activeChapterId]}
+                  highlight={false}
+                  aiConfig={boot.aiConfig}
+                  examTitle={activeExam.title}
+                  onSelectChapter={handleSelectChapter}
+                  onUpdateNote={handleUpdateNote}
+                  onToggleBookmark={handleToggleBookmark}
+                  onAddHighlight={handleAddHighlight}
+                  onDeleteHighlight={handleDeleteHighlight}
+                  onOpenAIChat={(t, c) => { setChatCtx({ title: t, context: c }); setChatOpen(true); }}
+                  onChapterSaved={handleChapterSaved}
+                  onChapterDeleted={async () => {
+                    await refreshExam();
+                    setActiveChapterId('');
+                    setRoute('admin');
+                  }}
+                  onOpenBookletFor={cid => {
+                    setBookletPreselect(cid);
+                    setRoute('booklet');
+                  }}
+                />
+              );
+            })()}
 
             {route === 'tests' && (
               <TestsView profile={profile} onSubmitted={loadBootstrap} />
             )}
 
             {route === 'analytics' && (
-              <AnalyticsView chapters={examData.chapters} state={boot.state} profile={profile} />
+              <AnalyticsView
+                chapters={examData.chapters}
+                state={boot.state}
+                profile={profile}
+                onSaveGoal={async goalPlan => {
+                  await handleUpdatePrefs({ goal_plan: goalPlan });
+                  await api.updateProfile(profile.id, { target_date: goalPlan.exam_date, daily_goal_min: goalPlan.daily_minutes });
+                  await loadBootstrap();
+                }}
+              />
             )}
 
             {route === 'bookmarks' && (
@@ -586,11 +701,27 @@ export function App() {
             )}
 
             {route === 'booklet' && (
-              <BookletExportView
-                exam={activeExam}
-                chapters={examData.chapters}
-                preselectedChapterId={bookletPreselect}
-              />
+              boot.access && !boot.access.isAdmin && !boot.access.trialActive && !(boot.access.paidExams || []).includes(activeExamId) ? (
+                <div className="tc-surface rounded-2xl p-8 text-center space-y-4 border tc-border shadow-sm my-6">
+                  <div className="w-12 h-12 mx-auto rounded-full bg-amber-100 dark:bg-amber-900/40 text-[#c96a08] flex items-center justify-center">
+                    <Lock className="w-6 h-6" />
+                  </div>
+                  <h2 className="font-serif text-xl font-bold tc-ink">Booklet PDF Export requires an active pass</h2>
+                  <p className="text-xs sm:text-sm tc-muted max-w-md mx-auto">
+                    Your 7-day free trial has ended. Upgrade to generate full A4 two-column PDF booklets for {activeExam.title}.
+                  </p>
+                  <button type="button" onClick={() => setPricingOpen(true)} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0b2545] text-white text-xs sm:text-sm font-bold">
+                    <CreditCard className="w-4 h-4 text-amber-300" /> Upgrade Now
+                  </button>
+                </div>
+              ) : (
+                <BookletExportView
+                  exam={activeExam}
+                  chapters={examData.chapters}
+                  atlasMaps={examData.maps}
+                  preselectedChapterId={bookletPreselect}
+                />
+              )
             )}
 
             {route === 'syllabus' && (
@@ -603,6 +734,10 @@ export function App() {
 
             {route === 'maps' && (
               <MapsAtlasView maps={examData.maps} />
+            )}
+
+            {route === 'videos' && (
+              <VideosView />
             )}
 
             {route === 'plan' && (
@@ -620,14 +755,22 @@ export function App() {
               <AISettingsView aiConfig={boot.aiConfig} onSave={handleSaveAIConfig} />
             )}
 
-            {route === 'admin' && (
+            {route === 'admin' && profile.role === 'admin' && (
               <AdminCurriculumView
                 exam={activeExam}
                 papers={examData.papers}
                 chapters={examData.chapters}
+                profile={profile}
                 onRefresh={refreshExam}
                 onSelectChapter={handleSelectChapter}
               />
+            )}
+            {route === 'admin' && profile.role !== 'admin' && (
+              <div className="tc-surface rounded-2xl p-8 text-center space-y-2 border tc-border my-6">
+                <Lock className="w-7 h-7 mx-auto text-[#c96a08]" />
+                <div className="font-serif font-bold text-lg tc-ink">Admin Access Only</div>
+                <p className="text-xs tc-muted">Only the primary admin (<code className="font-mono">cse.rajanamdeo@gmail.com</code>) or promoted admins can open this panel.</p>
+              </div>
             )}
 
             {route === 'settings' && (
@@ -661,8 +804,10 @@ export function App() {
         onClose={() => setDrawerOpen(false)}
         route={route === 'notfound' ? 'home' : route}
         onNavigate={r => {
-          if (r === 'booklet') setBookletPreselect(undefined);
-          setRoute(r);
+          startTransition(() => {
+            if (r === 'booklet') setBookletPreselect(undefined);
+            setRoute(r);
+          });
         }}
         exams={boot.exams}
         activeExamId={activeExamId}
@@ -673,13 +818,27 @@ export function App() {
         onCreateProfile={handleCreateProfile}
         onToggleRole={handleToggleRole}
         onLogout={() => api.logout().then(loadBootstrap)}
+        onOpenPricing={() => setPricingOpen(true)}
         prefs={prefs}
         onUpdatePrefs={handleUpdatePrefs}
         bookmarkCount={Object.keys(boot.state.bookmarks).length}
         testCount={boot.state.tests.length}
       />
 
-      {/* CONTEXT-AWARE AI CHATBOT */}
+      {/* FLOATING AI BOT FAB IN BOTTOM-RIGHT CORNER */}
+      {!focusMode && !chatOpen && (
+        <button
+          type="button"
+          onClick={() => setChatOpen(true)}
+          aria-label="Open AI Study Mentor"
+          title="Ask Toppercompass AI Mentor"
+          className="tc-no-print fixed bottom-4 right-4 z-[45] w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br from-[#0b2545] to-[#133b6a] text-white shadow-xl ring-2 ring-[#d97706]/80 flex items-center justify-center hover:scale-105 transition"
+        >
+          <Bot className="w-6 h-6 text-amber-300" />
+        </button>
+      )}
+
+      {/* CONTEXT-AWARE AI CHATBOT (With Full-Screen & Concept Maps) */}
       <AIChatDrawer
         open={chatOpen}
         onClose={() => setChatOpen(false)}
@@ -687,10 +846,64 @@ export function App() {
         chapterContext={route === 'chapter' ? chatCtx.context : ''}
       />
 
-      {/* QUICK SEARCH MODAL (Ctrl+K) */}
+      {/* CUSTOM POMODORO TIMER + SKIPPABLE BREAK REMINDERS */}
+      <PomodoroWidget open={pomoOpen} onClose={() => setPomoOpen(false)} />
+
+      {/* STUDY REMINDER POP-UP TOAST */}
+      {dueReminder && (
+        <div className="tc-no-print fixed top-20 left-1/2 -translate-x-1/2 z-[75] w-[340px] max-w-[calc(100vw-2rem)] tc-surface border-2 border-[#0b2545] rounded-2xl shadow-2xl p-4 space-y-2.5">
+          <div className="flex items-start justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#c96a08]">
+              <Bell className="w-4 h-4" /> Study Reminder · {dueReminder.time}
+            </span>
+            <button type="button" onClick={() => setDueReminder(null)} className="p-0.5 tc-muted hover:tc-ink">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <p className="text-sm font-semibold tc-ink">{dueReminder.text}</p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                try {
+                  const list = JSON.parse(localStorage.getItem('tc_study_reminders_v1') || '[]');
+                  localStorage.setItem('tc_study_reminders_v1', JSON.stringify(list.map((r: any) => r.id === dueReminder.id ? { ...r, done: true } : r)));
+                } catch {}
+                setDueReminder(null);
+              }}
+              className="flex-1 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold"
+            >
+              Mark Done
+            </button>
+            <button type="button" onClick={() => setDueReminder(null)} className="px-3 py-1.5 rounded-lg border tc-border text-xs font-bold tc-muted">
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* FIRST-TIME GOOGLE ONBOARDING MODAL */}
+      {profile.onboarded === 0 && (
+        <OnboardingModal
+          profile={profile}
+          exams={boot.exams}
+          onDone={async updated => {
+            setBoot(b => b ? { ...b, activeProfile: updated } : b);
+            if (updated.exam_id !== activeExamId) await handleSelectExam(updated.exam_id);
+          }}
+        />
+      )}
+
+      {/* RAZORPAY PRICING / UPGRADE MODAL */}
+      <PricingModal open={pricingOpen} onClose={() => setPricingOpen(false)} profile={profile} />
+
+      {/* PWA INSTALL POPUP (Each new session on Desktop, iPad, Phone) */}
+      <PWAInstallPrompt />
+
+      {/* QUICK SEARCH MODAL (Ctrl+K) WITH HIGHLIGHTED SNIPPETS */}
       {searchOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-start justify-center pt-[10vh] px-4 tc-no-print" onClick={() => setSearchOpen(false)}>
-          <div className="w-full max-w-xl tc-surface rounded-2xl shadow-2xl border tc-border overflow-hidden" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-start justify-center pt-[8vh] px-3 sm:px-4 tc-no-print" onClick={() => setSearchOpen(false)}>
+          <div className="w-full max-w-2xl tc-surface rounded-2xl shadow-2xl border tc-border overflow-hidden" onClick={e => e.stopPropagation()}>
             <div className="flex items-center gap-2.5 px-4 py-3 border-b tc-border">
               <Search className="w-4 h-4 tc-muted" />
               <input
@@ -704,9 +917,9 @@ export function App() {
                 <X className="w-4 h-4 tc-muted" />
               </button>
             </div>
-            <div className="max-h-[55vh] overflow-y-auto p-2 space-y-0.5">
+            <div className="max-h-[60vh] overflow-y-auto tc-scroll p-2 space-y-1">
               {!searchQ.trim() ? (
-                <div className="p-6 text-center text-xs tc-muted">Type any keyword (e.g., “Bhimbetka”, “Preamble”, “Monsoon”, “Kavach”)</div>
+                <div className="p-6 text-center text-xs tc-muted">Type any keyword (e.g., “Bhimbetka”, “Preamble”, “Monsoon”, “String of Pearls”)</div>
               ) : searchHits.length === 0 ? (
                 <div className="p-6 text-center text-xs tc-muted">No matching chapters found.</div>
               ) : (
@@ -719,10 +932,22 @@ export function App() {
                       setSearchOpen(false);
                       setSearchQ('');
                     }}
-                    className="w-full px-3 py-2.5 rounded-xl text-left hover:bg-[#0b2545]/10 dark:hover:bg-blue-900/30 transition"
+                    className="w-full px-3.5 py-2.5 rounded-xl text-left hover:bg-[#0b2545]/8 dark:hover:bg-blue-900/30 border border-transparent hover:border-[#0b2545]/15 transition space-y-1"
                   >
-                    <div className="font-serif font-bold text-sm tc-ink">{ch.title}</div>
-                    <div className="text-[11px] tc-muted">{ch.paper_title} · {ch.subject} · {ch.unit}</div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="font-serif font-bold text-sm tc-ink">{highlightSearchText(ch.title, searchQ)}</div>
+                      {ch.is_verified ? (
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300 text-[9px] font-bold shrink-0">✓ Verified</span>
+                      ) : null}
+                    </div>
+                    <div className="text-[11px] text-[#c96a08] font-medium">
+                      {ch.paper_title} · {ch.subject}{ch.unit ? ` · ${ch.unit}` : ''}
+                    </div>
+                    {ch.snippet && (
+                      <div className="text-[11.5px] tc-soft leading-relaxed line-clamp-2">
+                        {highlightSearchText(ch.snippet, searchQ)}
+                      </div>
+                    )}
                   </button>
                 ))
               )}

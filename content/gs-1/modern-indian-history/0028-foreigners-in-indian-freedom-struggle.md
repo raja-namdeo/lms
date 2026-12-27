@@ -14,9 +14,7 @@ Several foreigners contributed to Indian freedom - motivated by ideology, humani
 | Annie Besant | Ireland/Britain | 1893 onwards | Theosophical Society; Central Hindu College (Banaras, 1898); Home Rule League (1916); President of INC (1917 - first woman president); internment by British created sympathy; newspapers: New India, Commonweal |
 | C.F. Andrews ('Deenabandhu') | Britain | 1904 onwards | Missionary turned nationalist; friend of Gandhi & Tagore; negotiated on behalf of Indian workers in South Africa, Fiji, Trinidad; 'Deenabandhu' (friend of the poor) |
 | Sister Nivedita (Margaret Noble) | Ireland | 1898 onwards | Disciple of Swami Vivekananda; promoted Hindu culture; wrote 'The Web of Indian Life'; ardent nationalist; died in Darjeeling 1911 |
-
 | Madame Bhikaji Cama | France (born India, Parsi) | 1907 onwards (London/Paris) | Unfurled first version of Indian national flag at Stuttgart International Socialist Congress (1907); close to Savarkar; revolutionary nationalism from abroad |
-| --- | --- | --- | --- |
 | Philip Spratt | Britain | 1920s | Communist organiser; Meerut Conspiracy Case (1929); spread communist ideas among Indian workers |
 | Henry Louis Vivian Derozio | India (Portuguese-Indian origin) | 1809-1831 | Teacher at Hindu College Calcutta; Young Bengal movement; rationalism; free thought; precursor to Bengal Renaissance |
 | George Yule | Britain | 1886 | President INC (1888 session) - first non-Indian INC president; sympathetic Britisher |

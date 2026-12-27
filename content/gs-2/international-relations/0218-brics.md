@@ -75,7 +75,7 @@ title: BRICS
 
 - Population: ~3.6 bn (original 5) → ~4.5 bn with BRICS+ (2024) → ~56% of global population
 - GDP (PPP): BRICS-5 ~$26 tn (~32% of world); BRICS+ reached ~40% of world GDP (PPP) in 2025 vs G7’s ~29%; BRICS -5 first overtook the G7 in PPP terms back in 2018, not 2024
-- Intra-BRICS trade: ~$1.17 tn (2024); \<10% of members' total trade → integration lower than potential
+- Intra-BRICS trade: ~$1.17 tn (2024); <10% of members' total trade → integration lower than potential
 - NDB portfolio: 100+ approved projects; ~$33 bn committed across transport, energy, water, urban
 - CRA: $100 bn established; never activated → confidence mechanism rather than operational tool
 - India-China bilateral trade: ~$127.7 bn (2024- 25) → largest dyad within BRICS; India has $99.2 bn (record high) deficit

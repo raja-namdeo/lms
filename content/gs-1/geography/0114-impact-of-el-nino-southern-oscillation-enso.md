@@ -17,8 +17,8 @@ El Nino
 
 Walker Circulation
 
-- East-west atmospheric circulation along equator driven by this pressure difference. Positive ENSO (Tahiti pressure \> Darwin)
-- High pressure over E. Pacific, low over W. Pacific → Low rainfall over E. Pacific → GOOD monsoon prospects for Indian Ocean/India. Negative ENSO (Darwin pressure \> Tahiti)
+- East-west atmospheric circulation along equator driven by this pressure difference. Positive ENSO (Tahiti pressure > Darwin)
+- High pressure over E. Pacific, low over W. Pacific → Low rainfall over E. Pacific → GOOD monsoon prospects for Indian Ocean/India. Negative ENSO (Darwin pressure > Tahiti)
 - High pressure over W. Pacific, low over E. Pacific → Low rainfall over W. Pacific → POOR monsoon in India. Conclusion
 - Monsoon is a complex, dynamic phenomenon affected by: latitude, altitude/relief, Himalayas, land-sea distribution, distance from sea, jet streams, Tibetan plateau, tropical cyclones, western disturbances, ENSO.
 - Monsoon climate is basically a sub-system within the global climate system. Teleconnections exist. Correct prediction remains a challenge even with supercomputers.

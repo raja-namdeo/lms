@@ -12,4 +12,4 @@ title: Agrarian transformation
 - **Sociological Consequences of Green Revolution:** Rise of commercially assertive regional middle peasants (**M. N. Srinivas / Rudolph &amp; Rudolph**), reverse tenancy (small farmers leasing *to* big farmers), and male out-migration driving **feminisation of agriculture**.
 - **Way Forward:** Agro-ecology, MSP/income diversification, **e-NAM &amp; FPOs**, crop insurance, and non-farm rural jobs (**MGNREGA** assets + food processing).
 
-<div class="src"><h3>References &amp; Further Reading</h3><ul><li>A. R. Desai, <em>Rural Sociology in India</em>.</li><li>Vandana Shiva &amp; M. S. Swaminathan perspectives (balanced view on Green Revolution).</li></ul></div>
+<div class="src"><h3>References &amp; Further Reading</h3><ul><li><b>Optional Core Texts:</b> IGNOU (ESO/BSO/MSO booklets — <a href="https://egyankosh.ac.in/">eGyanKosh</a>) &amp; standard sociological theory texts.</li><li>A. R. Desai, <em>Rural Sociology in India</em>.</li><li>Vandana Shiva &amp; M. S. Swaminathan perspectives (balanced view on Green Revolution).</li></ul></div>

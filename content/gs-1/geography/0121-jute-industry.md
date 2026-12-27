@@ -103,7 +103,7 @@ Origin and Occurrence:
 
 - Derived from decaying marine organic matter (zooplanktons + algae) trapped at seabed, compacted under high pressure and temperature
 - Found only in sedimentary rocks: Mudstone, Shale, Sandstone, Limestone
-- Found in pore spaces of rocks; permeability and porosity affect availability (Sandstone \> Shale)
+- Found in pore spaces of rocks; permeability and porosity affect availability (Sandstone > Shale)
 - With cap rock (non-porous): sequence forms → gas on top, oil in middle, water below Fig., Oil trap structure — cap rock, gas, oil, water sequence Transport of Oil:
 - Oil is one of few liquid commodities transportable in large quantities over long distances
 - Modes: (a) Road → oil trucks (b) Rail → tank wagons (c) Sea → oil tankers (d) Aircraft → military/emergency Pipelines (Most Important Mode):

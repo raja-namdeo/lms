@@ -8,6 +8,7 @@
     "build": "vite build",
     "lan": "HOST=0.0.0.0 node server.js",
     "seed": "node db/seed.js --force",
+    "turso:push": "node db/migrate-turso.js",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

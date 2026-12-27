@@ -35,7 +35,7 @@ The backbone of global climate architecture. Central debate: who pays (CBDR), ho
 - Baku-to-Belém Roadmap: Pathway to mobilize US$1.3 T/year through public +
 - Adaptation component: Triple adaptation finance to US$120 bn/year within the NCQG framework.
 - COP30 (Belém) ratification: Confirmed NCQG implementation roadmap; embedded within broader climate implementation architecture.
-- Critiques: $300 bn \< $1 T estimated actual need by 2030; $1.3 T language non-binding; India, Nigeria raised process fairness objections at COP29.
+- Critiques: $300 bn < $1 T estimated actual need by 2030; $1.3 T language non-binding; India, Nigeria raised process fairness objections at COP29.
 
 ### Cbdr → common but differentiated Responsibilities
 

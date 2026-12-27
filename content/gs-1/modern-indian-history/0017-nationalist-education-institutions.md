@@ -46,9 +46,8 @@ Press played crucial role in spreading nationalist ideas. British alternated bet
 
 | Kesari | Marathi | Bal Gangadhar Tilak | Extremist nationalism; Tilak prosecuted multiple times; 1897 article led to 18-month jail |
 | --- | --- | --- | --- |
-
 | Mahratta | English | Bal Gangadhar Tilak | Tilak's English mouthpiece |
-| --- | --- | --- | --- |
+
 | Amrita Bazar Patrika | Bengali → English (1878) | Sisir & Motilal Ghosh | Converted to English overnight to escape VPA 1878; nationalist |
 | Indian Mirror | English | Keshab Chandra Sen, Narendranath Sen | First daily Indian-owned English paper |
 | The Hindu | English | G. Subramania Iyer (1878) | Still published; nationalist orientation |

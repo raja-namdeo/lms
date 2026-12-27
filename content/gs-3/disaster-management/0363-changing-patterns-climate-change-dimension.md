@@ -62,7 +62,7 @@ Government of India initiative; partially World Bank funded; implemented by NDMA
 
 ### Challenges
 
-- Rapid intensification problem: Cyclones strengthening in \<24 hours give evacuation authorities very little time; forecasting RI remains difficult even with best models
+- Rapid intensification problem: Cyclones strengthening in <24 hours give evacuation authorities very little time; forecasting RI remains difficult even with best models
 - Arabian Sea preparedness gap: West coast states (Gujarat, Maharashtra, Kerala) have far fewer cyclone shelters and less institutionalised preparedness than east coast states → Biparjoy exposed this
 - Urban coastal vulnerability: Chennai, Mumbai, Visakhapatnam, Kochi → dense coastal cities with inadequate storm- surge drainage and floodplain encroachment; urban cyclone management is under-planned
 - Fishing community risk: 3+ million fisherfolk working in the sea → warning dissemination to boats in open ocean remains a challenge despite transponders and coastal radio networks

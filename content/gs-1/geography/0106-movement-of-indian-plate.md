@@ -63,9 +63,9 @@ What Are They?
 - Only travel through SOLID rock (NOT liquids/gases)
 - Vibration = perpendicular to wave direction (like shaking side-to- side)
 - Also called "distortional waves"
-- \< 105 degrees = No shadow zone for P as well as S waves (Both waves are recorded by seismograph)
+- < 105 degrees = No shadow zone for P as well as S waves (Both waves are recorded by seismograph)
 - 105-145 degree = Shadow zones for both (Both P & S waves are not recorded)
-- \> 145 degrees = Shadow zone for S waves (P waves recorded)
+- > 145 degrees = Shadow zone for S waves (P waves recorded)
 
 What Shadow Zones Tell Us
 

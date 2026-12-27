@@ -5,7 +5,7 @@ subject: Geography
 unit: Climate and oceans
 title: Cyclones
 ---
-<details class="fold"><summary>Micro notes</summary><ul><li><b>TROPICAL CYCLONES:</b> EXTRA-TROPICAL CYCLONES</li><li>Formed in Tropical areas (5 degree-20 degree lat.): Formed at Mid- latitudes (35 degree-65 degree lat.)</li><li><b>TROPICAL CYCLONES:</b> Energy from latent heat of condensation (warm ocean) — EXTRA-TROPICAL CYCLONES Energy from horizontal contrast in temperatures (fronts)</li><li><b>Move from East to West under Trade winds:</b> Can originate only in deep warm oceans (SST \> 27 degree C) — Move from West to East under Sub- Tropical Westerlies Can originate over oceans as well as land</li><li><b>Have WARM core:</b> — Have COLD core</li><li><b>Convectional formation:</b> — Frontal formation</li><li>Diameter: 50-300 km; velocity up to 250 km/hr: — Diameter: 150-3000 km; average velocity 30-50 km/hr</li></ul></details>
+<details class="fold"><summary>Micro notes</summary><ul><li><b>TROPICAL CYCLONES:</b> EXTRA-TROPICAL CYCLONES</li><li>Formed in Tropical areas (5 degree-20 degree lat.): Formed at Mid- latitudes (35 degree-65 degree lat.)</li><li><b>TROPICAL CYCLONES:</b> Energy from latent heat of condensation (warm ocean) — EXTRA-TROPICAL CYCLONES Energy from horizontal contrast in temperatures (fronts)</li><li><b>Move from East to West under Trade winds:</b> Can originate only in deep warm oceans (SST > 27 degree C) — Move from West to East under Sub- Tropical Westerlies Can originate over oceans as well as land</li><li><b>Have WARM core:</b> — Have COLD core</li><li><b>Convectional formation:</b> — Frontal formation</li><li>Diameter: 50-300 km; velocity up to 250 km/hr: — Diameter: 150-3000 km; average velocity 30-50 km/hr</li></ul></details>
 
 <div class="viz"><h3>Tropical cyclone</h3><div class="flow"><div>Warm sea above 26.5°C</div><i> → </i><div>Low pressure</div><i> → </i><div>Coriolis spin</div><i> → </i><div>Eye and eyewall</div><i> → </i><div>Landfall and weakening</div></div></div>
 
@@ -20,20 +20,16 @@ title: Cyclones
 - A tropical cyclone can transform into an extra-tropical cyclone as it recurves poleward.
 - Occasionally, an extra-tropical cyclone may lose frontal features and become a tropical cyclone.
 
-| TROPICAL VS EXTRA-TROPICAL |  |
-| --- | --- |
-| CYCLONES |  |
-| TROPICAL CYCLONES | EXTRA-TROPICAL CYCLONES |
-| Formed in Tropical areas (5 degree-20 degree lat.) | Formed at Mid- latitudes (35 degree-65 degree lat.) |
-
-| TROPICAL CYCLONES | Energy from latent heat of condensation (warm ocean) | EXTRA-TROPICAL CYCLONES Energy from horizontal contrast in temperatures (fronts) |
+| Parameter / Feature | Tropical Cyclones | Extra-Tropical Cyclones |
 | --- | --- | --- |
-| Move from East to West under Trade winds | Can originate only in deep warm oceans (SST \> 27 degree C) | Move from West to East under Sub- Tropical Westerlies Can originate over oceans as well as land |
-| Have WARM core |  | Have COLD core |
-| Convectional formation |  | Frontal formation |
-| Diameter: 50-300 km; velocity up to 250 km/hr |  | Diameter: 150-3000 km; average velocity 30-50 km/hr |
-| No temperature variation in different parts (symmetric) |  | Considerable temperature variation due to warm & cold fronts |
-| Eg: Bay of Bengal cyclones, Atlantic Hurricanes, Pacific Typhoons |  | Eg: Western disturbances affecting North India |
+| Latitude Belt | Tropical areas (5°–20° lat.) | Mid-latitudes (35°–65° lat.) |
+| Energy Source | Latent heat of condensation (warm ocean) | Horizontal temperature contrast (fronts) |
+| Movement & Origin | East → West (Trade winds); deep warm oceans only (SST > 27°C) | West → East (Westerlies); oceans as well as land |
+| Core Structure | **WARM core** | **COLD core** |
+| Formation Process | Convectional formation | Frontal formation (cyclogenesis) |
+| Diameter & Wind Speed | 50–300 km; up to 250 km/hr | 150–3,000 km; avg. 30–50 km/hr |
+| Thermal Structure | Symmetric (uniform temperature) | Asymmetric (warm & cold fronts) |
+| Examples | Bay of Bengal cyclones, Hurricanes, Typhoons | Western Disturbances affecting North India |
 
 ### Climate change increasing cyclonic Intensity & frequency
 
@@ -45,7 +41,7 @@ In last 50 years, India recorded 12-fold surge in cyclonic events (Council on En
 - El Nino & marine heat waves: Lead to prolonged warm periods over oceans by reducing ocean upwelling.
 - Higher atmospheric moisture: Anthropogenic global warming → increased cyclonic precipitation rates → higher frequency.
 - Changes in wind systems: Intense winds drive low-pressure regions to other areas. E.g., Gulab cyclone shifted from Bay of Bengal to Arabian Sea.
-- Rapid Intensification (NOAA): Speed of storm increases by \>=55 km/hr within 24 hours.
+- Rapid Intensification (NOAA): Speed of storm increases by >=55 km/hr within 24 hours.
 
 ### Recent unique cyclonic phenomena In India
 
@@ -53,12 +49,12 @@ In last 50 years, India recorded 12-fold surge in cyclonic events (Council on En
 - Gulab: Shifted from Bay of Bengal to Arabian Sea under trade winds → rare phenomenon.
 - Gaja: Crossed Tamil Nadu & Puducherry coast and re-emerged in Arabian Sea.
 - Amphan: Super cyclonic storm in Bay of Bengal.
-- Ockhi: Intensified from deep depression to cyclonic storm in \<6 hours near SE coast of Sri Lanka (only 3 instances on record; last in 1925).
-- Fani: Longer span (\>10 days); developed very close to equator (unusual).
+- Ockhi: Intensified from deep depression to cyclonic storm in <6 hours near SE coast of Sri Lanka (only 3 instances on record; last in 1925).
+- Fani: Longer span (>10 days); developed very close to equator (unusual).
 
 ### Recurving cyclones
 
-- Cyclone track recurves when it changes from predominant zonal flow (westwards) to meridional flow (northwards) and then back to zonal (eastwards). Abrupt recurvature: When meridional flow is short-lived and direction change is \>60 degree.
+- Cyclone track recurves when it changes from predominant zonal flow (westwards) to meridional flow (northwards) and then back to zonal (eastwards). Abrupt recurvature: When meridional flow is short-lived and direction change is >60 degree.
 - General movement: Tropical cyclones move westward, drift slowly poleward, then eastward. Reasons for Recurving: i. Coriolis force (Beta Drift): Drifts cyclones toward right in N.H. (Ferrel's law) → poleward → then eastward. ii. Subtropical Highs: Clockwise circulation (N.H.) on western edges → winds move toward poles. iii. Mid-latitude Westerlies: Interaction changes westward path → northward then eastward. iv. Upper air jet streams: Further push cyclones toward right. v. Local topography: Coastal terrain can deflect cyclone path. vi. Fujiwara Effect: Interaction among several cyclonic wind systems → new average centre → cyclone changes path.
 
 <details class="fold"><summary>Active recall questions</summary><details class="q"><summary>What do you recall about “Rising sea level”?</summary><p>Antarctic melting → increased moisture availability for cyclones.</p></details><details class="q"><summary>What do you recall about “Micro-climatic changes”?</summary><p>Local heating of coastal land pulled by adjacent ocean → further ocean heating.</p></details><details class="q"><summary>What do you recall about “El Nino &amp; marine heat waves”?</summary><p>Lead to prolonged warm periods over oceans by reducing ocean upwelling.</p></details><details class="q"><summary>What do you recall about “Higher atmospheric moisture”?</summary><p>Anthropogenic global warming → increased cyclonic precipitation rates → higher frequency.</p></details><details class="q"><summary>What do you recall about “Changes in wind systems”?</summary><p>Intense winds drive low-pressure regions to other areas. E.g., Gulab cyclone shifted from Bay of Bengal to Arabian Sea.</p></details><details class="q"><summary>What do you recall about “Rapid Intensification (NOAA)”?</summary><p>Speed of storm increases by &gt;=55 km/hr within 24 hours.</p></details></details>

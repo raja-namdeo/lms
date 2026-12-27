@@ -40,7 +40,7 @@ Land reforms: policies targeting land ownership, tenancy & distribution for equi
 
 ### Introduction
 
-- Scale of problem: 89.4% farm households own \<2 ha (ES 2024-25); average holding = 1.15 ha; top 10% landowners hold \>50% of cultivated area.
+- Scale of problem: 89.4% farm households own <2 ha (ES 2024-25); average holding = 1.15 ha; top 10% landowners hold >50% of cultivated area.
 - Colonial legacy: Zamindari, rack- renting, absentee landlordism; rents hit 85% of produce; 93% credit from moneylenders (RBI 1954).
 - Post-independence imperative: Dalwai Panel: agri must be treated as a business enterprise; secure land title = prerequisite for investment and institutional credit.
 
@@ -54,7 +54,7 @@ Land reforms: policies targeting land ownership, tenancy & distribution for equi
 
 - Phase 1 (1950 – 72): Zamindari abolition (20 mn tenants became landowners); implementation). Bihar, UP had persistent loopholes.
 - Phase 2 (1972 – 85): NDC 1972 guidelines → ceiling 10 -18 acres irrigated, 54 acres dry; priority distribution to SCs/STs. Green Revolution tech dominates policy.
-- Bhoodan Movement: Vinoba Bhave (1951): voluntary land gifting; 4 mn acres received by 1956 but only 654,000 distributed → moral ambience \> material impact.
+- Bhoodan Movement: Vinoba Bhave (1951): voluntary land gifting; 4 mn acres received by 1956 but only 654,000 distributed → moral ambience > material impact.
 - Phase 3 (1985 – 95): Watershed development, DPAP; Waste Land Development Agency.
 - Phase 4 (1995 – ): Focus on land records digitisation, clarity in documentation; Model Land Leasing Act 2016.
 
@@ -72,7 +72,7 @@ Land reforms: policies targeting land ownership, tenancy & distribution for equi
 - Weak tenancy records: Oral, unrecorded tenancies = no legal protection; 1971 Census showed absurdly high owner-cultivation % due to concealed tenancy.
 - Political will deficit: Formation of Swatantra Party (1959) signals landlord resistance; Centre-State tussle on implementation.
 - Fragmented records: Land boundary disputes, unclear titles hinder credit access and investment.
-- Adverse land-man ratio: Population growth continuously shrinks per-capita holding → 89.4% farm households \<2 ha.
+- Adverse land-man ratio: Population growth continuously shrinks per-capita holding → 89.4% farm households <2 ha.
 
 ### Way forward
 

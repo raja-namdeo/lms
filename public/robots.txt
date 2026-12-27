@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://toppercompass.vercel.app/sitemap.xml
+Sitemap: https://toppercompass.com/sitemap.xml

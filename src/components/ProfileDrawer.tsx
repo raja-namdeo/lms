@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
-  BarChart3, Bookmark, BookOpen, Bot, CheckSquare, ClipboardList, Compass,
-  FileDown, Globe2, Home, Plus, Settings, ShieldCheck, SlidersHorizontal,
+  BarChart3, Bookmark, BookOpen, Bot, CheckSquare, ClipboardList, Compass, CreditCard,
+  FileDown, Globe2, Home, PlayCircle, Plus, Settings, ShieldCheck, SlidersHorizontal,
   UserCircle2, X
 } from 'lucide-react';
 import type { ActiveRoute, Exam, Profile, ProfilePrefs } from '../types';
@@ -20,6 +20,7 @@ interface Props {
   onCreateProfile: (name: string, role: 'learner' | 'admin') => void;
   onToggleRole: () => void;
   onLogout?: () => void;
+  onOpenPricing?: () => void;
   prefs: ProfilePrefs;
   onUpdatePrefs: (patch: Partial<ProfilePrefs>) => void;
   bookmarkCount: number;
@@ -40,6 +41,7 @@ export function ProfileDrawer({
   onCreateProfile,
   onToggleRole,
   onLogout,
+  onOpenPricing,
   prefs,
   onUpdatePrefs,
   bookmarkCount,
@@ -65,7 +67,8 @@ export function ProfileDrawer({
     { id: 'booklet', label: 'Booklet PDF / MD Export', desc: 'Cover page, TOC & typeset A4 print', icon: FileDown },
     { id: 'syllabus', label: 'Official Syllabus Tracker', desc: 'Line-by-line mastery checklist', icon: CheckSquare },
     { id: 'books', label: 'Standard Books Tracker', desc: 'R1 / R2 / R3 / Final Revision', icon: BookOpen },
-    { id: 'maps', label: 'Atlas & Interactive Maps', desc: 'High-DPI geography & IR locator maps', icon: Globe2 },
+    { id: 'maps', label: 'Atlas & Interactive Maps', desc: 'Projected geography & IR maps', icon: Globe2 },
+    { id: 'videos', label: 'Video Lectures', desc: 'Sansad TV & standard educational films', icon: PlayCircle },
     { id: 'plan', label: 'Study Plan & Targets', desc: 'Phase roadmap & editable goals', icon: Compass },
     { id: 'ai', label: 'AI Assistant (DeepSeek)', desc: 'OpenRouter key, summarizer & PYQ stubs', icon: Bot },
     { id: 'admin', label: 'Curriculum Manager', desc: 'Add/reorder chapters, bulk import/export', icon: ShieldCheck, adminOnly: true },
@@ -111,16 +114,19 @@ export function ProfileDrawer({
             </button>
           </div>
 
-          {/* Instant Role Switcher (Full Learner Autonomy) */}
+          {/* Instant Role Switcher (Admin-only so learners cannot elevate themselves!) */}
           <div className="mt-3 pt-3 border-t border-white/15 flex items-center justify-between gap-2">
-            <span className="text-[11px] text-white/80">Switch Workspace Role</span>
-              <button
-                type="button"
-                onClick={onToggleRole}
-                className="px-2.5 py-1 rounded-md bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold transition"
-              >
-                {isAdmin ? 'Learner View' : 'Admin View'}
-              </button>
+            <span className="text-[11px] text-white/80">{isAdmin ? 'Admin Controls' : 'Student Account'}</span>
+            <div className="flex items-center gap-1.5">
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={onToggleRole}
+                  className="px-2.5 py-1 rounded-md bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold transition"
+                >
+                  Preview Learner
+                </button>
+              )}
               {onLogout && (
                 <button
                   type="button"
@@ -131,6 +137,7 @@ export function ProfileDrawer({
                   Sign out
                 </button>
               )}
+            </div>
           </div>
         </div>
 
@@ -163,6 +170,16 @@ export function ProfileDrawer({
           </div>
 
           {/* Secondary Tools */}
+          {onOpenPricing && (
+            <button
+              type="button"
+              onClick={() => { onOpenPricing(); onClose(); }}
+              className="w-full px-3 py-2.5 rounded-xl bg-gradient-to-r from-[#c96a08] to-[#d97706] text-white text-xs font-bold flex items-center justify-between shadow-sm hover:opacity-95 transition"
+            >
+              <span className="inline-flex items-center gap-2"><CreditCard className="w-4 h-4" /> Exam Pass &amp; Upgrade</span>
+              <span className="px-2 py-0.5 rounded-full bg-white/20 text-[10px]">₹299+</span>
+            </button>
+          )}
           <div>
             <div className="px-2 pb-1.5 text-[10px] font-extrabold uppercase tracking-wider tc-muted">
               Study Tools &amp; Modules

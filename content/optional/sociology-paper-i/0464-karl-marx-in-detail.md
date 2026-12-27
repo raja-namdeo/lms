@@ -26,4 +26,4 @@ Under capitalism, workers become cogs in profit-seeking machinery — severed fr
 - **Relevance:** Gig-economy precarity, extreme billionaire wealth concentration (Oxfam reports), platform surveillance, corporate lobbying.
 - **Critiques:** **Weber** (status, religion &amp; bureaucracy matter independently); **Dahrendorf** (authority, not just ownership, divides modern firms); **Economic determinism** (overlooked nationalism, caste &amp; welfare states preventing proletarian revolution in Western democracies).
 
-<div class="src"><h3>References &amp; Further Reading</h3><ul><li>George Ritzer, <em>Classical Sociological Theory</em> — Karl Marx.</li><li>Irving Zeitlin, <em>Ideology and the Development of Sociological Theory</em>.</li></ul></div>
+<div class="src"><h3>References &amp; Further Reading</h3><ul><li><b>Optional Core Texts:</b> IGNOU (ESO/BSO/MSO booklets — <a href="https://egyankosh.ac.in/">eGyanKosh</a>) &amp; standard sociological theory texts.</li><li>George Ritzer, <em>Classical Sociological Theory</em> — Karl Marx.</li><li>Irving Zeitlin, <em>Ideology and the Development of Sociological Theory</em>.</li></ul></div>

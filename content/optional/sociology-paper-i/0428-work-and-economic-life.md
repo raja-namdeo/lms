@@ -20,4 +20,4 @@ title: Work and economic life
 - **Harry Braverman:** *Deskilling thesis* — automation strips craft mastery from workers.
 - **Arlie Hochschild:** *Emotional labour* (service sector) &amp; *Second Shift* (unpaid domestic work by women).
 
-<div class="src"><h3>References &amp; Further Reading</h3><ul><li>Haralambos &amp; Holborn — Work, Unemployment and Leisure.</li><li>Jan Breman — Studies on India’s informal labour.</li></ul></div>
+<div class="src"><h3>References &amp; Further Reading</h3><ul><li><b>Optional Core Texts:</b> IGNOU (ESO/BSO/MSO booklets — <a href="https://egyankosh.ac.in/">eGyanKosh</a>) &amp; standard sociological theory texts.</li><li>Haralambos &amp; Holborn — Work, Unemployment and Leisure.</li><li>Jan Breman — Studies on India’s informal labour.</li></ul></div>

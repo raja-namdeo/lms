@@ -23,4 +23,4 @@ title: Social change
 - **Technology:** Digital connectivity, automation, social media shifting norms rapidly.
 - **Education &amp; Social Movements:** Feminist, anti-caste, and climate movements reframing everyday norms.
 
-<div class="src"><h3>References &amp; Further Reading</h3><ul><li>Haralambos &amp; Holborn — Development and Globalisation.</li><li>Yogendra Singh, <em>Social Change in India</em>.</li></ul></div>
+<div class="src"><h3>References &amp; Further Reading</h3><ul><li><b>Optional Core Texts:</b> IGNOU (ESO/BSO/MSO booklets — <a href="https://egyankosh.ac.in/">eGyanKosh</a>) &amp; standard sociological theory texts.</li><li>Haralambos &amp; Holborn — Development and Globalisation.</li><li>Yogendra Singh, <em>Social Change in India</em>.</li></ul></div>

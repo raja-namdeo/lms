@@ -2,9 +2,10 @@ import React, { useMemo, useState } from 'react';
 import { marked } from 'marked';
 import {
   BookOpen, CheckCircle2, Clock, Compass, ExternalLink, FileQuestion,
-  ImageOff, Lightbulb, ListChecks, MapPin, PenTool, Sparkles, Table as TableIcon
+  ImageOff, Lightbulb, ListChecks, MapPin, PenTool, PlayCircle, Sparkles, Table as TableIcon
 } from 'lucide-react';
 import type { ContentBlock } from '../types';
+import { autoHyperlinkHtml, extractYouTubeId } from '../utils/autoHyperlink';
 
 const parseJsonSafe = <T,>(raw: string, fallback: T): T => {
   if (typeof raw !== 'string') return (raw as unknown as T) ?? fallback;
@@ -28,16 +29,72 @@ const highlightFacts = (html: string) =>
     )
     .join('');
 
-export function MarkdownProse({ text }: { text: string; highlight?: boolean }) {
+export function MarkdownProse({ text, expandDetails = false }: { text: string; highlight?: boolean; expandDetails?: boolean }) {
   const html = useMemo(() => {
     let out = marked.parse(String(text || '')) as string;
     out = out
       .replace(/<table>/g, '<div class="table-responsive"><table>')
       .replace(/<\/table>/g, '</table></div>')
       .replace(/<p><strong>(In short|संक्षेप में):<\/strong>([\s\S]*?)<\/p>/i, '<blockquote><p><strong>$1:</strong>$2</p></blockquote>');
-    return out;
-  }, [text]);
+    if (expandDetails) {
+      out = out.replace(/<details\b(?![^>]*\bopen\b)/gi, '<details open="true"');
+    }
+    return autoHyperlinkHtml(out);
+  }, [text, expandDetails]);
   return <div className="tc-prose" dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
+export function YouTubeVideoBlock({ block }: { block: ContentBlock }) {
+  const rawUrl = block.meta?.url || block.meta?.videoId || block.body || '';
+  const vid = extractYouTubeId(rawUrl);
+  const watchUrl = vid ? `https://www.youtube.com/watch?v=${vid}` : /^https?:\/\//.test(rawUrl) ? rawUrl : '';
+
+  return (
+    <figure className="tc-ped-card tc-ped-span tc-avoid-break my-6 rounded-xl border tc-border tc-surface overflow-hidden shadow-sm">
+      <div className="px-4 py-2.5 border-b tc-border tc-surface-alt flex flex-wrap items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-red-700 dark:text-red-400">
+          <PlayCircle className="w-4 h-4" />
+          <span>{block.title || 'Course Video Lecture'}</span>
+        </span>
+        {watchUrl && (
+          <a
+            href={watchUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="tc-no-print inline-flex items-center gap-1 text-[11px] font-semibold text-[#0b2545] dark:text-amber-300 hover:underline"
+          >
+            Watch on YouTube <ExternalLink className="w-3 h-3" />
+          </a>
+        )}
+      </div>
+      {vid ? (
+        <div className="tc-no-print relative w-full bg-black" style={{ paddingTop: '56.25%' }}>
+          <iframe
+            src={`https://www.youtube-nocookie.com/embed/${vid}?rel=0`}
+            title={block.title || 'YouTube lecture'}
+            loading="lazy"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+            className="absolute inset-0 w-full h-full border-0"
+          />
+        </div>
+      ) : (
+        <div className="p-6 text-center tc-surface-alt text-xs tc-muted">
+          Add a valid YouTube URL or 11-character Video ID in chapter edit mode to embed this lecture.
+        </div>
+      )}
+      {block.body && block.body !== rawUrl && (
+        <figcaption className="px-4 py-2.5 border-t tc-border tc-surface-alt text-xs tc-soft leading-relaxed">
+          {block.body}
+        </figcaption>
+      )}
+      {vid && (
+        <div className="tc-print-only px-4 py-2 border-t tc-border text-[8pt] text-slate-600">
+          Video Lecture: https://www.youtube.com/watch?v={vid}
+        </div>
+      )}
+    </figure>
+  );
 }
 
 /* ============================================================
@@ -163,7 +220,7 @@ export function InteractiveIndiaMap({ block }: { block: ContentBlock }) {
       </div>
 
       <div className="grid md:grid-cols-[1.25fr_0.9fr] gap-0">
-        <div className="p-3 bg-[#edf5fa] flex items-center justify-center">
+        <div className="p-3 bg-[#edf5fa] dark:bg-[#102033] flex items-center justify-center">
           <svg
             viewBox="0 0 500 470"
             className="w-full max-w-[440px] h-auto"
@@ -336,7 +393,17 @@ export function TempleArchitectureDiagram() {
 /* ============================================================
    PEDAGOGICAL BLOCK DISPATCHER
    ============================================================ */
-export function PedagogicalBlock({ block, highlight }: { block: ContentBlock; highlight?: boolean }) {
+export function PedagogicalBlock({
+  block,
+  highlight,
+  expandDetails = false,
+  onEvaluateMains
+}: {
+  block: ContentBlock;
+  highlight?: boolean;
+  expandDetails?: boolean;
+  onEvaluateMains?: (question: string) => void;
+}) {
   switch (block.block_type) {
     case 'takeaways': {
       const items = parseJsonSafe<string[]>(block.body, []);
@@ -452,9 +519,22 @@ export function PedagogicalBlock({ block, highlight }: { block: ContentBlock; hi
           </div>
           <div className="space-y-3">
             {items.map((q, idx) => (
-              <div key={idx} className="p-3 rounded-lg tc-surface border tc-border text-sm font-serif tc-ink leading-relaxed">
-                <span className="inline-block mr-2 px-1.5 py-0.5 rounded bg-[#0b2545] text-white font-sans text-[10px] font-bold">Q{idx + 1}</span>
-                {q}
+              <div key={idx} className="p-3 rounded-lg tc-surface border tc-border text-sm font-serif tc-ink leading-relaxed flex flex-col gap-2">
+                <div>
+                  <span className="inline-block mr-2 px-1.5 py-0.5 rounded bg-[#0b2545] text-white font-sans text-[10px] font-bold">Q{idx + 1}</span>
+                  {q}
+                </div>
+                {onEvaluateMains && (
+                  <div className="tc-no-print flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => onEvaluateMains(q)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#c96a08] hover:bg-[#9a4a0a] text-white font-sans text-[11px] font-bold transition"
+                    >
+                      <Sparkles className="w-3 h-3" /> Practice &amp; AI Evaluate
+                    </button>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -485,6 +565,9 @@ export function PedagogicalBlock({ block, highlight }: { block: ContentBlock; hi
     case 'image':
       return <WikimediaPlate block={block} />;
 
+    case 'video':
+      return <YouTubeVideoBlock block={block} />;
+
     case 'map':
       return <InteractiveIndiaMap block={block} />;
 
@@ -492,7 +575,7 @@ export function PedagogicalBlock({ block, highlight }: { block: ContentBlock; hi
     default:
       return (
         <div className="my-4">
-          <MarkdownProse text={block.body} highlight={highlight} />
+          <MarkdownProse text={block.body} highlight={highlight} expandDetails={expandDetails} />
         </div>
       );
   }
@@ -507,6 +590,7 @@ export function blockIcon(type: ContentBlock['block_type']) {
     case 'mains': return FileQuestion;
     case 'glossary': return BookOpen;
     case 'image': return Compass;
+    case 'video': return PlayCircle;
     case 'map': return MapPin;
     default: return Compass;
   }

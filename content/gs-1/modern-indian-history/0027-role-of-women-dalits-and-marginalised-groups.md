@@ -62,9 +62,7 @@ Key personalities across different ideological strands - moderates, extremists, 
 | Subhas Chandra Bose | 1897-1945? | Forward Bloc; INA; Azad Hind Govt; armed struggle for independence | 'Give me blood and I will give you freedom' |
 | Bhagat Singh | 1907-1931 | HSRA; Lahore Conspiracy; hanged March 23, 1931; socialist- revolutionary | 'They may kill me but they cannot kill my ideas' |
 | Chandrashekhar Azad | 1906-1931 | HSRA leader; never arrested; killed himself at Alfred Park to avoid capture | 'Azad' (free) - his adopted name |
-
 | B.R. Ambedkar | 1891-1956 | Dalit rights; Poona Pact; Constitution drafter; Law Minister; converted to Buddhism 1956 | 'Educate, Agitate, Organise' |
-| --- | --- | --- | --- |
 | Subramania Bharati | 1882-1921 | Tamil nationalist poet; songs of freedom; revolutionary spirit | Ode to Shakti; Kuyil Pattu |
 | C. Rajagopalachari | 1878-1972 | 'Rajaji'; CDM; Gandhi's daughter's marriage; last GG of India; founded Swatantra Party 1959 | Chakravarti Rajagopalachari |
 | Khan Abdul Ghaffar Khan | 1890-1988 | 'Frontier Gandhi'; Khudai Khidmatgar (Red Shirts); non-violent Pashtun movement; opposed Partition | 'Badshah Khan' |
