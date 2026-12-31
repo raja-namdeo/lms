@@ -49,8 +49,14 @@ export const api = {
       body: JSON.stringify(payload)
     }),
 
-  switchProfile: (profileId: string) =>
+  switchProfile: (profileId: string, switchCode?: string) =>
     req<{ activeProfile: Profile; state: ProfileState }>('/api/profiles/switch', {
+      method: 'POST',
+      body: JSON.stringify({ profileId, switchCode })
+    }),
+
+  impersonate: (profileId: string) =>
+    req<{ code: string; expiresAt: number; profile: Profile }>('/api/admin/impersonate', {
       method: 'POST',
       body: JSON.stringify({ profileId })
     }),

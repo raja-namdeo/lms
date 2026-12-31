@@ -384,13 +384,18 @@ export function App() {
     await api.updateProfile(boot.activeProfile.id, { prefs: nextPrefs });
   };
 
-  const handleSwitchProfile = async (profileId: string) => {
+  const handleSwitchProfile = async (profileId: string, switchCode?: string) => {
     setPreviewRole(null);
-    const res = await api.switchProfile(profileId);
+    const res = await api.switchProfile(profileId, switchCode);
     setBoot(b => b ? { ...b, activeProfile: res.activeProfile, state: res.state } : b);
     if (res.activeProfile.exam_id !== activeExamId) {
       await handleSelectExam(res.activeProfile.exam_id);
     }
+  };
+
+  const handleImpersonate = async (profileId: string): Promise<string> => {
+    const res = await api.impersonate(profileId);
+    return res.code;
   };
 
   const handleCreateProfile = async (name: string, role: 'learner' | 'contributor') => {
@@ -803,7 +808,7 @@ export function App() {
               <TestsView profile={profile} onSubmitted={loadBootstrap} />
             )}
 
-            {route === 'analytics' && (featureOn('other') ? (
+            {route === 'analytics' && (featureOn('other') && featureOn('analytics') ? (
               <AnalyticsView
                 chapters={examData.chapters}
                 state={boot.state}
@@ -845,6 +850,7 @@ export function App() {
                   chapters={examData.chapters}
                   atlasMaps={examData.maps}
                   preselectedChapterId={bookletPreselect}
+                  pdfMarkdownEnabled={featureOn('pdf_markdown')}
                 />
               )
             ) : (
@@ -858,7 +864,7 @@ export function App() {
               <SyllabusView items={examData.syllabus} ticks={boot.state.syllabusTicks} onToggle={handleToggleSyllabus} />
             )}
 
-            {route === 'books' && (featureOn('other') ? (
+            {route === 'books' && (featureOn('other') && featureOn('books') ? (
               <BooksView books={examData.books} ticks={boot.state.bookTicks} onToggle={handleToggleBook} />
             ) : (
               <FeatureLocked
@@ -867,7 +873,7 @@ export function App() {
               />
             ))}
 
-            {route === 'maps' && (featureOn('other') ? (
+            {route === 'maps' && (featureOn('other') && featureOn('maps') ? (
               <MapsAtlasView maps={examData.maps} />
             ) : (
               <FeatureLocked
@@ -876,7 +882,7 @@ export function App() {
               />
             ))}
 
-            {route === 'plan' && (featureOn('other') ? (
+            {route === 'plan' && (featureOn('other') && featureOn('study_plan') ? (
               <StudyPlanView
                 exam={activeExam}
                 exams={boot.exams}
@@ -964,6 +970,7 @@ export function App() {
         activeProfile={profile}
         previewRole={previewRole}
         onSwitchProfile={handleSwitchProfile}
+        onImpersonate={handleImpersonate}
         onCreateProfile={handleCreateProfile}
         onToggleRole={handleToggleRole}
         canSwitchAll={profile.role === 'admin'}

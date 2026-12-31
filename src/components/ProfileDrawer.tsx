@@ -16,7 +16,8 @@ interface Props {
   onSelectExam: (examId: string) => void;
   profiles: Profile[];
   activeProfile: Profile;
-  onSwitchProfile: (id: string) => void;
+  onSwitchProfile: (id: string, switchCode?: string) => void | Promise<void>;
+  onImpersonate: (profileId: string) => Promise<string>;
   onCreateProfile: (name: string, role: 'learner' | 'contributor') => void;
   onToggleRole: () => void;
   previewRole: 'admin' | 'learner' | null;
@@ -41,6 +42,7 @@ export function ProfileDrawer({
   profiles,
   activeProfile,
   onSwitchProfile,
+  onImpersonate,
   onCreateProfile,
   onToggleRole,
   previewRole,
@@ -56,6 +58,7 @@ export function ProfileDrawer({
   const [newName, setNewName] = useState('');
   const [newRole, setNewRole] = useState<'learner' | 'contributor'>('learner');
   const [adding, setAdding] = useState(false);
+  const [impersonationCode, setImpersonationCode] = useState<string | null>(null);
 
   if (!open) return null;
 
@@ -63,7 +66,22 @@ export function ProfileDrawer({
   const isContributor = activeProfile.role === 'contributor' && previewRole !== 'learner';
   const visibleProfiles = canSwitchAll
     ? profiles
-    : profiles.filter(p => p.role === 'learner' || p.id === activeProfile.id);
+    : profiles.filter(p => p.id === activeProfile.id);
+
+  const handleProfileClick = async (p: Profile) => {
+    if (p.role !== 'learner' && p.id !== activeProfile.id) {
+      try {
+        const code = await onImpersonate(p.id);
+        setImpersonationCode(code);
+        await onSwitchProfile(p.id, code);
+      } catch (e: any) {
+        setImpersonationCode(`Could not generate access code: ${e?.message || e}`);
+      }
+    } else {
+      setImpersonationCode(null);
+      await onSwitchProfile(p.id);
+    }
+  };
   const nav = (r: ActiveRoute) => {
     onNavigate(r);
     onClose();
@@ -326,7 +344,7 @@ export function ProfileDrawer({
                 <button
                   key={p.id}
                   type="button"
-                  onClick={() => onSwitchProfile(p.id)}
+                  onClick={() => handleProfileClick(p)}
                   className={`w-full px-2.5 py-2 rounded-lg flex items-center gap-2.5 text-left text-xs border transition ${
                     p.id === activeProfile.id
                       ? 'border-[#0b2545] bg-[#0b2545]/5 dark:bg-blue-900/30 font-bold'
@@ -346,8 +364,13 @@ export function ProfileDrawer({
             </div>
             {!canSwitchAll && (
               <p className="text-[10px] tc-muted leading-snug">
-                Non-admin accounts can switch to learner profiles only. Administrators can switch to any account.
+                You can only access your own account. Administrators can generate a one-time access code to review other accounts.
               </p>
+            )}
+            {impersonationCode && (
+              <div className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/40 px-2 py-1.5 text-[10px] text-amber-900 dark:text-amber-200">
+                <span className="font-bold">Access code:</span> {impersonationCode} (one-time, 15 min)
+              </div>
             )}
 
             {adding && (

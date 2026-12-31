@@ -15,9 +15,10 @@ interface Props {
   chapters: ChapterMeta[];
   atlasMaps?: AtlasMap[];
   preselectedChapterId?: string;
+  pdfMarkdownEnabled?: boolean;
 }
 
-export function BookletExportView({ exam, chapters, atlasMaps = [], preselectedChapterId }: Props) {
+export function BookletExportView({ exam, chapters, atlasMaps = [], preselectedChapterId, pdfMarkdownEnabled = true }: Props) {
   const subjects = useMemo(() => [...new Set(chapters.map(c => c.subject))], [chapters]);
   const [mode, setMode] = useState<'single' | 'multi' | 'subject'>(preselectedChapterId ? 'single' : 'subject');
   const [subject, setSubject] = useState(subjects[0] || '');
@@ -149,8 +150,9 @@ export function BookletExportView({ exam, chapters, atlasMaps = [], preselectedC
             <button
               type="button"
               onClick={handleExportMd}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border tc-border tc-surface text-xs font-bold tc-ink hover:border-[#0A0A0A] transition"
-              title="Export Markdown"
+              disabled={!pdfMarkdownEnabled}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border tc-border tc-surface text-xs font-bold tc-ink hover:border-[#0A0A0A] transition disabled:opacity-40 disabled:cursor-not-allowed"
+              title={pdfMarkdownEnabled ? 'Export Markdown' : 'Markdown export is disabled by the administrator'}
             >
               <FileDown className="w-4 h-4 text-[#c96a08]" /> .md
             </button>
