@@ -108,6 +108,32 @@ function corsHeaders(req) {
 const db = getDb();
 runSeed({ force: false });
 
+const BACKUP_DIR = path.join(ROOT, 'data', 'backups');
+fs.mkdirSync(BACKUP_DIR, { recursive: true });
+
+function withTransaction(fn) {
+  db.exec('BEGIN');
+  try {
+    const result = fn();
+    db.exec('COMMIT');
+    return result;
+  } catch (e) {
+    try { db.exec('ROLLBACK'); } catch {}
+    throw e;
+  }
+}
+
+function createBackup() {
+  fs.mkdirSync(BACKUP_DIR, { recursive: true });
+  const ts = new Date().toISOString().replace(/[:.]/g, '-');
+  const file = path.join(BACKUP_DIR, `toppercompass-${ts}.db`);
+  db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
+  const files = fs.readdirSync(BACKUP_DIR).filter(f => f.startsWith('toppercompass-') && f.endsWith('.db')).sort();
+  const keep = 10;
+  for (const f of files.slice(0, Math.max(0, files.length - keep))) fs.unlinkSync(path.join(BACKUP_DIR, f));
+  return file;
+}
+
 const parseJson = (s, d) => {
   try { return JSON.parse(s); } catch { return d; }
 };
@@ -698,28 +724,31 @@ function handleApi(req, res, urlObj) {
     }
 
     if (p === '/api/auth/onboarding' && method === 'POST') {
+      const pid = sess?.pid;
+      if (!pid) return send(res, 401, { error: 'Not authenticated.' });
       const b = await readBody(req);
-      const pid = sess?.pid || b.profileId;
       const prof = db.prepare('SELECT * FROM profiles WHERE id = ?').get(pid);
       if (!prof) return send(res, 404, { error: 'Profile not found' });
-      const nextName = String(b.name || prof.name).trim().slice(0, 40);
-      const nextExam = String(b.exam_id || prof.exam_id || 'upsc-cse');
-      const nextDate = String(b.target_date || prof.target_date || '2027-05-23');
-      const nextGoal = Math.max(15, Math.min(720, Number(b.daily_goal_min) || 120));
-      const nextPrefs = { ...parseJson(prof.prefs_json, {}), optional_subject: String(b.optional_subject || '') };
-      let nextTrial = Number(prof.trial_ends_at) || (Date.now() + 7 * 864e5);
-      let refUsed = prof.referred_by || '';
-      if (!refUsed && b.referral_code) {
-        const ref = db.prepare('SELECT * FROM referrals WHERE upper(code) = ? AND is_active = 1').get(String(b.referral_code).trim().toUpperCase());
-        if (ref && ref.used_count < ref.max_uses) {
-          nextTrial = Math.max(Date.now(), nextTrial) + Number(ref.bonus_days || 7) * 864e5;
-          refUsed = ref.code;
-          db.prepare('UPDATE referrals SET used_count = used_count + 1 WHERE code = ?').run(ref.code);
+      const updated = withTransaction(() => {
+        const nextName = String(b.name || prof.name).trim().slice(0, 40);
+        const nextExam = String(b.exam_id || prof.exam_id || 'upsc-cse');
+        const nextDate = String(b.target_date || prof.target_date || '2027-05-23');
+        const nextGoal = Math.max(15, Math.min(720, Number(b.daily_goal_min) || 120));
+        const nextPrefs = { ...parseJson(prof.prefs_json, {}), optional_subject: String(b.optional_subject || '') };
+        let nextTrial = Number(prof.trial_ends_at) || (Date.now() + 7 * 864e5);
+        let refUsed = prof.referred_by || '';
+        if (!refUsed && b.referral_code) {
+          const ref = db.prepare('SELECT * FROM referrals WHERE upper(code) = ? AND is_active = 1').get(String(b.referral_code).trim().toUpperCase());
+          if (ref && ref.used_count < ref.max_uses) {
+            nextTrial = Math.max(Date.now(), nextTrial) + Number(ref.bonus_days || 7) * 864e5;
+            refUsed = ref.code;
+            db.prepare('UPDATE referrals SET used_count = used_count + 1 WHERE code = ?').run(ref.code);
+          }
         }
-      }
-      db.prepare('UPDATE profiles SET name = ?, exam_id = ?, target_date = ?, daily_goal_min = ?, onboarded = 1, trial_ends_at = ?, referred_by = ?, prefs_json = ? WHERE id = ?')
-        .run(nextName, nextExam, nextDate, nextGoal, nextTrial, refUsed, JSON.stringify(nextPrefs), prof.id);
-      const updated = formatProfile(db.prepare('SELECT * FROM profiles WHERE id = ?').get(prof.id));
+        db.prepare('UPDATE profiles SET name = ?, exam_id = ?, target_date = ?, daily_goal_min = ?, onboarded = 1, trial_ends_at = ?, referred_by = ?, prefs_json = ? WHERE id = ?')
+          .run(nextName, nextExam, nextDate, nextGoal, nextTrial, refUsed, JSON.stringify(nextPrefs), pid);
+        return formatProfile(db.prepare('SELECT * FROM profiles WHERE id = ?').get(pid));
+      });
       return send(res, 200, { profile: updated });
     }
 
@@ -731,11 +760,37 @@ function handleApi(req, res, urlObj) {
     if (p === '/api/health' && method === 'GET') {
       return send(res, 200, {
         ok: true,
-        db: isTursoConfigured() ? 'turso-configured' : 'local-sqlite',
+        db: 'local-sqlite',
+        database: 'data/toppercompass.db',
+        tursoConfigured: isTursoConfigured(),
+        tursoLive: false,
+        backups: 'data/backups',
+        note: 'Runtime writes use the local SQLite file. Turso is a manual mirror via "npm run turso:push", not a live replica.',
         googleEnabled: !!GOOGLE_CLIENT_ID,
         razorpayEnabled: Boolean(RAZORPAY_KEY_ID && RAZORPAY_KEY_SECRET),
         uptimeSec: Math.round(process.uptime())
       });
+    }
+
+    if (p === '/api/admin/backup' && method === 'POST') {
+      const file = createBackup();
+      return send(res, 201, { file: path.basename(file), size: fs.statSync(file).size, createdAt: Date.now() });
+    }
+
+    if (p === '/api/admin/backup/download' && method === 'GET') {
+      const name = path.basename(String(urlObj.searchParams.get('file') || ''));
+      const full = path.join(BACKUP_DIR, name);
+      if (!name || !full.startsWith(BACKUP_DIR + path.sep) || !fs.existsSync(full) || !fs.statSync(full).isFile()) {
+        return send(res, 404, { error: 'Backup not found.' });
+      }
+      res.writeHead(200, {
+        'Content-Type': 'application/vnd.sqlite3',
+        'Content-Disposition': `attachment; filename="${name}"`,
+        'Content-Length': fs.statSync(full).size,
+        'Cache-Control': 'no-store'
+      });
+      fs.createReadStream(full).pipe(res);
+      return;
     }
 
     // ---- RAZORPAY PAYMENT GATEWAY ----
@@ -1021,12 +1076,14 @@ function handleApi(req, res, urlObj) {
 
     // ---- USER TEXT-SELECTION HIGHLIGHTS (Per Profile & Chapter) ----
     if (p === '/api/highlights' && method === 'POST') {
-      const { profileId, chapterId, selected_text, color = 'yellow', note = '' } = await readBody(req);
-      if (!profileId || !chapterId || !String(selected_text || '').trim()) {
-        return send(res, 400, { error: 'profileId, chapterId, and selected_text required' });
+      const pid = sess?.pid;
+      if (!pid) return send(res, 401, { error: 'Not authenticated.' });
+      const { chapterId, selected_text, color = 'yellow', note = '' } = await readBody(req);
+      if (!chapterId || !String(selected_text || '').trim()) {
+        return send(res, 400, { error: 'chapterId and selected_text required' });
       }
       const id = `hl-${Date.now().toString(36)}-${crypto.randomBytes(2).toString('hex')}`;
-      const row = { id, profile_id: profileId, chapter_id: chapterId, selected_text: String(selected_text).trim().slice(0, 800), color, note: String(note || ''), created_at: Date.now() };
+      const row = { id, profile_id: pid, chapter_id: chapterId, selected_text: String(selected_text).trim().slice(0, 800), color, note: String(note || ''), created_at: Date.now() };
       db.prepare('INSERT INTO user_highlights (id, profile_id, chapter_id, selected_text, color, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
         .run(row.id, row.profile_id, row.chapter_id, row.selected_text, row.color, row.note, row.created_at);
       return send(res, 201, { highlight: row });
@@ -1226,67 +1283,89 @@ function handleApi(req, res, urlObj) {
 
     // ---- PROGRESS ----
     if (p === '/api/progress/note' && method === 'PUT') {
+      const pid = sess?.pid;
+      if (!pid) return send(res, 401, { error: 'Not authenticated.' });
       const b = await readBody(req);
-      const prev = db.prepare('SELECT * FROM user_notes WHERE profile_id = ? AND chapter_id = ?').get(b.profileId, b.chapterId) || {
-        note_text: '', is_completed: 0, completed_at: 0, confidence: 'med', is_verified: 0, time_spent_sec: 0
-      };
-      const nextCompleted = b.is_completed !== undefined ? (b.is_completed ? 1 : 0) : prev.is_completed;
-      const nextCompletedAt = b.is_completed !== undefined ? (b.is_completed ? Date.now() : 0) : prev.completed_at;
-      const nextNote = b.note_text !== undefined ? String(b.note_text) : prev.note_text;
-      const nextConf = b.confidence !== undefined ? String(b.confidence) : prev.confidence;
-      const nextTime = prev.time_spent_sec + (Number(b.add_sec) || 0);
-      db.prepare(`
-        INSERT INTO user_notes (profile_id, chapter_id, note_text, is_completed, completed_at, confidence, is_verified, time_spent_sec, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT(profile_id, chapter_id) DO UPDATE SET
-          note_text = excluded.note_text, is_completed = excluded.is_completed, completed_at = excluded.completed_at,
-          confidence = excluded.confidence, time_spent_sec = excluded.time_spent_sec, updated_at = excluded.updated_at
-      `).run(b.profileId, b.chapterId, nextNote, nextCompleted, nextCompletedAt, nextConf, prev.is_verified, nextTime, Date.now());
-      if (b.is_completed && !prev.is_completed) {
-        db.prepare('UPDATE profiles SET xp = xp + 25 WHERE id = ?').run(b.profileId);
-        db.prepare('INSERT INTO activity_log (profile_id, event_type, label, day_key, seconds, created_at) VALUES (?, ?, ?, ?, 0, ?)').run(b.profileId, 'Completed', String(b.title || b.chapterId), dayKey(), Date.now());
-      }
-      return send(res, 200, { note: db.prepare('SELECT * FROM user_notes WHERE profile_id = ? AND chapter_id = ?').get(b.profileId, b.chapterId) });
+      if (!b.chapterId) return send(res, 400, { error: 'chapterId required.' });
+      const note = withTransaction(() => {
+        const prev = db.prepare('SELECT * FROM user_notes WHERE profile_id = ? AND chapter_id = ?').get(pid, b.chapterId) || {
+          note_text: '', is_completed: 0, completed_at: 0, confidence: 'med', is_verified: 0, time_spent_sec: 0
+        };
+        const nextCompleted = b.is_completed !== undefined ? (b.is_completed ? 1 : 0) : prev.is_completed;
+        const nextCompletedAt = b.is_completed !== undefined ? (b.is_completed ? Date.now() : 0) : prev.completed_at;
+        const nextNote = b.note_text !== undefined ? String(b.note_text) : prev.note_text;
+        const nextConf = b.confidence !== undefined ? String(b.confidence) : prev.confidence;
+        const nextTime = prev.time_spent_sec + (Number(b.add_sec) || 0);
+        db.prepare(`
+          INSERT INTO user_notes (profile_id, chapter_id, note_text, is_completed, completed_at, confidence, is_verified, time_spent_sec, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(profile_id, chapter_id) DO UPDATE SET
+            note_text = excluded.note_text, is_completed = excluded.is_completed, completed_at = excluded.completed_at,
+            confidence = excluded.confidence, time_spent_sec = excluded.time_spent_sec, updated_at = excluded.updated_at
+        `).run(pid, b.chapterId, nextNote, nextCompleted, nextCompletedAt, nextConf, prev.is_verified, nextTime, Date.now());
+        if (b.is_completed && !prev.is_completed) {
+          db.prepare('UPDATE profiles SET xp = xp + 25 WHERE id = ?').run(pid);
+          db.prepare('INSERT INTO activity_log (profile_id, event_type, label, day_key, seconds, created_at) VALUES (?, ?, ?, ?, 0, ?)').run(pid, 'Completed', String(b.title || b.chapterId), dayKey(), Date.now());
+        }
+        return db.prepare('SELECT * FROM user_notes WHERE profile_id = ? AND chapter_id = ?').get(pid, b.chapterId);
+      });
+      return send(res, 200, { note });
     }
 
     if (p === '/api/progress/bookmark' && method === 'POST') {
-      const { profileId, chapterId, label = '' } = await readBody(req);
-      const exists = db.prepare('SELECT 1 FROM bookmarks WHERE profile_id = ? AND chapter_id = ?').get(profileId, chapterId);
-      if (exists) {
-        db.prepare('DELETE FROM bookmarks WHERE profile_id = ? AND chapter_id = ?').run(profileId, chapterId);
-        return send(res, 200, { saved: false });
-      }
-      db.prepare('INSERT INTO bookmarks (profile_id, chapter_id, label, created_at) VALUES (?, ?, ?, ?)').run(profileId, chapterId, String(label), Date.now());
-      return send(res, 200, { saved: true });
+      const pid = sess?.pid;
+      if (!pid) return send(res, 401, { error: 'Not authenticated.' });
+      const { chapterId, label = '' } = await readBody(req);
+      if (!chapterId) return send(res, 400, { error: 'chapterId required.' });
+      const saved = withTransaction(() => {
+        const exists = db.prepare('SELECT 1 FROM bookmarks WHERE profile_id = ? AND chapter_id = ?').get(pid, chapterId);
+        if (exists) {
+          db.prepare('DELETE FROM bookmarks WHERE profile_id = ? AND chapter_id = ?').run(pid, chapterId);
+          return false;
+        }
+        db.prepare('INSERT INTO bookmarks (profile_id, chapter_id, label, created_at) VALUES (?, ?, ?, ?)').run(pid, chapterId, String(label), Date.now());
+        return true;
+      });
+      return send(res, 200, { saved });
     }
 
     if (p === '/api/progress/tick' && method === 'POST') {
-      const { profileId, examId = 'upsc-cse', addSec = 10, chapterId } = await readBody(req);
-      if (!profileId) return send(res, 400, { error: 'profileId required' });
-      const dk = dayKey();
-      const sec = Math.max(0, Math.min(300, Number(addSec) || 0));
-      db.prepare(`
-        INSERT INTO study_days (profile_id, exam_id, day_key, active_sec) VALUES (?, ?, ?, ?)
-        ON CONFLICT(profile_id, exam_id, day_key) DO UPDATE SET active_sec = active_sec + excluded.active_sec
-      `).run(profileId, examId, dk, sec);
-      if (chapterId) {
+      const pid = sess?.pid;
+      if (!pid) return send(res, 401, { error: 'Not authenticated.' });
+      const { examId = 'upsc-cse', addSec = 10, chapterId } = await readBody(req);
+      const result = withTransaction(() => {
+        const dk = dayKey();
+        const sec = Math.max(0, Math.min(300, Number(addSec) || 0));
         db.prepare(`
-          INSERT INTO user_notes (profile_id, chapter_id, time_spent_sec, updated_at) VALUES (?, ?, ?, ?)
-          ON CONFLICT(profile_id, chapter_id) DO UPDATE SET time_spent_sec = time_spent_sec + excluded.time_spent_sec, updated_at = excluded.updated_at
-        `).run(profileId, chapterId, sec, Date.now());
-      }
-      return send(res, 200, { ok: true, day_key: dk });
+          INSERT INTO study_days (profile_id, exam_id, day_key, active_sec) VALUES (?, ?, ?, ?)
+          ON CONFLICT(profile_id, exam_id, day_key) DO UPDATE SET active_sec = active_sec + excluded.active_sec
+        `).run(pid, examId, dk, sec);
+        if (chapterId) {
+          db.prepare(`
+            INSERT INTO user_notes (profile_id, chapter_id, time_spent_sec, updated_at) VALUES (?, ?, ?, ?)
+            ON CONFLICT(profile_id, chapter_id) DO UPDATE SET time_spent_sec = time_spent_sec + excluded.time_spent_sec, updated_at = excluded.updated_at
+          `).run(pid, chapterId, sec, Date.now());
+        }
+        return { ok: true, day_key: dk };
+      });
+      return send(res, 200, result);
     }
 
     if (p === '/api/progress/syllabus' && method === 'POST') {
-      const { profileId, itemId, checked } = await readBody(req);
-      db.prepare(`INSERT INTO syllabus_ticks (profile_id, item_id, checked) VALUES (?, ?, ?) ON CONFLICT(profile_id, item_id) DO UPDATE SET checked = excluded.checked`).run(profileId, itemId, checked ? 1 : 0);
+      const pid = sess?.pid;
+      if (!pid) return send(res, 401, { error: 'Not authenticated.' });
+      const { itemId, checked } = await readBody(req);
+      if (!itemId) return send(res, 400, { error: 'itemId required.' });
+      db.prepare(`INSERT INTO syllabus_ticks (profile_id, item_id, checked) VALUES (?, ?, ?) ON CONFLICT(profile_id, item_id) DO UPDATE SET checked = excluded.checked`).run(pid, itemId, checked ? 1 : 0);
       return send(res, 200, { ok: true });
     }
 
     if (p === '/api/progress/book' && method === 'POST') {
-      const { profileId, bookId, stage, checked } = await readBody(req);
-      db.prepare(`INSERT INTO book_ticks (profile_id, book_id, stage, checked) VALUES (?, ?, ?, ?) ON CONFLICT(profile_id, book_id, stage) DO UPDATE SET checked = excluded.checked`).run(profileId, bookId, stage, checked ? 1 : 0);
+      const pid = sess?.pid;
+      if (!pid) return send(res, 401, { error: 'Not authenticated.' });
+      const { bookId, stage, checked } = await readBody(req);
+      if (!bookId || !stage) return send(res, 400, { error: 'bookId and stage required.' });
+      db.prepare(`INSERT INTO book_ticks (profile_id, book_id, stage, checked) VALUES (?, ?, ?, ?) ON CONFLICT(profile_id, book_id, stage) DO UPDATE SET checked = excluded.checked`).run(pid, bookId, stage, checked ? 1 : 0);
       return send(res, 200, { ok: true });
     }
 
@@ -1300,32 +1379,45 @@ function handleApi(req, res, urlObj) {
     }
 
     if (p === '/api/tests/submit' && method === 'POST') {
+      const pid = sess?.pid;
+      if (!pid) return send(res, 401, { error: 'Not authenticated.' });
       const b = await readBody(req);
       const now = Date.now();
-      db.prepare(`INSERT INTO test_analytics (profile_id, test_key, test_name, kind, correct_count, wrong_count, skipped_count, score, max_score, duration_sec, answers_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-        .run(b.profileId, String(b.testKey || ''), String(b.testName || ''), b.kind || 'prelims', Number(b.correct) || 0, Number(b.wrong) || 0, Number(b.skipped) || 0, Number(b.score) || 0, Number(b.maxScore) || 0, Number(b.durationSec) || 0, JSON.stringify(b.answers || {}), now);
-      db.prepare('UPDATE profiles SET xp = xp + 50 WHERE id = ?').run(b.profileId);
-      db.prepare('INSERT INTO activity_log (profile_id, event_type, label, day_key, seconds, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(b.profileId, 'Test submitted', String(b.testName || b.testKey), dayKey(), Number(b.durationSec) || 0, now);
+      withTransaction(() => {
+        db.prepare(`INSERT INTO test_analytics (profile_id, test_key, test_name, kind, correct_count, wrong_count, skipped_count, score, max_score, duration_sec, answers_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+          .run(pid, String(b.testKey || ''), String(b.testName || ''), b.kind || 'prelims', Number(b.correct) || 0, Number(b.wrong) || 0, Number(b.skipped) || 0, Number(b.score) || 0, Number(b.maxScore) || 0, Number(b.durationSec) || 0, JSON.stringify(b.answers || {}), now);
+        db.prepare('UPDATE profiles SET xp = xp + 50 WHERE id = ?').run(pid);
+        db.prepare('INSERT INTO activity_log (profile_id, event_type, label, day_key, seconds, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(pid, 'Test submitted', String(b.testName || b.testKey), dayKey(), Number(b.durationSec) || 0, now);
+      });
       return send(res, 201, { ok: true });
     }
 
     // ---- REFERRAL CODE REDEEM (Any logged-in learner) ----
     if (p === '/api/referrals/redeem' && method === 'POST') {
-      const { code = '', profileId } = await readBody(req);
+      const pid = sess?.pid;
+      if (!pid) return send(res, 401, { error: 'Not authenticated.' });
+      const { code = '' } = await readBody(req);
       const normCode = String(code || '').trim().toUpperCase();
       if (!normCode) return send(res, 400, { error: 'Enter a referral code.' });
       const ref = db.prepare('SELECT * FROM referrals WHERE upper(code) = ? AND is_active = 1').get(normCode);
       if (!ref) return send(res, 404, { error: 'Invalid or inactive referral code.' });
-      if (ref.used_count >= ref.max_uses) return send(res, 400, { error: 'This referral code has reached its usage limit.' });
-      const pid = sess?.pid || profileId;
       const prof = db.prepare('SELECT * FROM profiles WHERE id = ?').get(pid);
       if (!prof) return send(res, 404, { error: 'Profile not found.' });
-      if (prof.referred_by) return send(res, 400, { error: `Referral code "${prof.referred_by}" already applied.` });
-      const base = Math.max(Date.now(), Number(prof.trial_ends_at) || 0);
-      const nextTrialEnd = base + Number(ref.bonus_days || 7) * 864e5;
-      db.prepare('UPDATE profiles SET trial_ends_at = ?, referred_by = ? WHERE id = ?').run(nextTrialEnd, ref.code, prof.id);
-      db.prepare('UPDATE referrals SET used_count = used_count + 1 WHERE code = ?').run(ref.code);
-      return send(res, 200, { ok: true, bonusDays: ref.bonus_days, trialEndsAt: nextTrialEnd, code: ref.code });
+      let result;
+      try {
+        result = withTransaction(() => {
+          if (prof.referred_by) throw new Error(`Referral code "${prof.referred_by}" already applied.`);
+          const incr = db.prepare('UPDATE referrals SET used_count = used_count + 1 WHERE code = ? AND used_count < max_uses').run(ref.code);
+          if (incr.changes !== 1) throw new Error('This referral code has reached its usage limit.');
+          const base = Math.max(Date.now(), Number(prof.trial_ends_at) || 0);
+          const nextTrialEnd = base + Number(ref.bonus_days || 7) * 864e5;
+          db.prepare('UPDATE profiles SET trial_ends_at = ?, referred_by = ? WHERE id = ?').run(nextTrialEnd, ref.code, pid);
+          return { ok: true, bonusDays: ref.bonus_days, trialEndsAt: nextTrialEnd, code: ref.code };
+        });
+      } catch (e) {
+        return send(res, 400, { error: e.message });
+      }
+      return send(res, 200, result);
     }
 
     if (p === '/api/admin/referrals' && method === 'GET') {
@@ -1631,8 +1723,10 @@ Format your response in crisp Markdown containing ALL of the following sections:
       if (!featureGate('ai_study_plan')) return send(res, 403, { error: 'AI features are disabled by the administrator.' });
       const budget = checkAIBudget();
       if (!budget.allowed) return send(res, 429, { error: budget.reason });
-      const { profileId, examId, targetDate, dailyHours, bookPreference, weakSubjects, strongSubjects, examPhase } = await readBody(req);
+      const { examId, targetDate, dailyHours, bookPreference, weakSubjects, strongSubjects, examPhase } = await readBody(req);
       if (!examId) return send(res, 400, { error: 'examId is required' });
+      const pid = sess?.pid;
+      if (!pid) return send(res, 401, { error: 'Not authenticated.' });
       const msgs = [
         {
           role: 'system',
@@ -1643,7 +1737,7 @@ Include: (1) a short diagnostic summary from the user's answers, (2) a phased we
       ];
       const resAi = await callConfiguredAI(msgs, { useReasoning: true, temperature: 0.4 });
       const planMarkdown = resAi ? resAi.text : buildOfflineStudyPlan({ examId, targetDate, dailyHours, bookPreference, weakSubjects, strongSubjects, examPhase });
-      if (resAi) logAIUsage(profileId || '', 'study_plan', resAi.provider, JSON.stringify({ examId, targetDate, dailyHours, bookPreference }), planMarkdown);
+      if (resAi) logAIUsage(pid, 'study_plan', resAi.provider, JSON.stringify({ examId, targetDate, dailyHours, bookPreference }), planMarkdown);
       return send(res, 200, { planMarkdown, provider: resAi ? resAi.provider : 'Offline Preview' });
     }
 
@@ -1680,6 +1774,12 @@ const server = http.createServer((req, res) => {
 
 const port = Number(process.env.PORT || 3000);
 const host = process.env.HOST || '127.0.0.1';
+try {
+  const bootBackup = createBackup();
+  console.log(`[Backup] Startup snapshot: ${path.relative(ROOT, bootBackup)}`);
+} catch (e) {
+  console.warn('[Backup] Startup backup failed:', e.message);
+}
 server.on('error', e => {
   if (e.code === 'EADDRINUSE') {
     console.error(`Port ${port} is already in use. Run PORT=${port + 1} node server.js`);
@@ -1689,7 +1789,7 @@ server.on('error', e => {
 });
 server.listen(port, host, () => {
   console.log(`\nToppercompass running at http://${host === '0.0.0.0' ? 'localhost' : host}:${port}`);
-  console.log(`DB: ${isTursoConfigured() ? 'Turso Cloud Configured' : 'Local SQLite (data/toppercompass.db)'} · Google OAuth=${!!GOOGLE_CLIENT_ID} · Razorpay=${Boolean(RAZORPAY_KEY_ID && RAZORPAY_KEY_SECRET)} · ENABLE_DEFAULT_LOGIN=${ENABLE_DEFAULT_LOGIN}\n`);
+  console.log(`Runtime DB: local SQLite (data/toppercompass.db) · Turso mirror: ${isTursoConfigured() ? 'configured (manual: npm run turso:push, not live)' : 'not configured'} · Google OAuth=${!!GOOGLE_CLIENT_ID} · Razorpay=${Boolean(RAZORPAY_KEY_ID && RAZORPAY_KEY_SECRET)} · ENABLE_DEFAULT_LOGIN=${ENABLE_DEFAULT_LOGIN}\n`);
   if (isTursoConfigured()) {
     tursoPing().then(ok => console.log(`[Turso] Connectivity check: ${ok ? 'OK' : 'FAILED'}`)).catch(e => console.warn('[Turso] Ping warning:', e.message));
   }

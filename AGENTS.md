@@ -60,6 +60,7 @@ lms/
 11. **Razorpay UI:** `PricingModal` rewritten (cleaner cards, Best Value highlight, ₹1 test, TLS/HMAC trust note).
 12. **Trial/download banners:** Header trial countdown + once-only 7-day app download banner (`first_seen_at`, localStorage dismiss); gated by `banners`.
 13. **Bootstrap/null-safety:** skeleton while SQLite loads; guard `boot?.access?.trialDaysLeft` to avoid the null crash.
+14. **Data consistency & reliability:** Runtime writes use the local SQLite file (`data/toppercompass.db`, WAL). Turso is only a manual mirror (`npm run turso:push` → `db/migrate-turso.js`), not live; `/api/health` reports this. Progress/test/referral/highlight writes use the session profile (`sess.pid`) and ignore client-supplied `profileId`. Multi-write flows (note+XP+activity, test submit+XP+activity, referral redeem, onboarding) run in transactions. Startup creates a consistent `VACUUM INTO` snapshot; keep last 10 in `data/backups`; admins can create/download via `POST /api/admin/backup` and `GET /api/admin/backup/download?file=...`. For true multi-instance/cloud sync, use one shared database (Turso/Postgres) behind an async DB layer; the current synchronous `node:sqlite` layer is single-instance.
 
 ## Testing Checklist
 - `cd lms && npm run typecheck` → should print nothing (clean)
@@ -72,6 +73,7 @@ lms/
 - Presence: `POST /api/presence/heartbeat` with `{profileId, sessionId, pagePath}` returns 200; `/api/presence/online` lists it (no 500 FK error)
 - Feature flags: `GET /api/features` returns all sub-flags/definitions; admin `PUT /api/features` toggles them. Disabling `ai_chat` makes `/api/ai/chat` 403, disabling `pdf_print` makes `/api/booklet/chapters` 403, disabling `other`/an extras key hides its route, and disabling `pdf_markdown` disables the .md button.
 - Impersonation: admin `POST /api/admin/impersonate` returns a code; switching with it returns 200 and marks it used. Reusing the code, using it as a non-admin, or switching without a required code returns 403.
+- Data/sync: `GET /api/health` reports `db: local-sqlite` and `tursoLive: false`. A progress/test write with a forged `profileId` still writes to the session profile. Unauthenticated progress writes return 401. `POST /api/admin/backup` creates a downloadable SQLite snapshot in `data/backups` (last 10).
 - Analytics: Activity Trend is a Chart.js canvas (non-blank, ~180px high); dark theme switches colors
 - PDF booklet: preview vs "Save PDF" (A4, Margins None, Background graphics) — cover/TOC/padding/two-column/footers should match; check a long chapter that overflows one page
 - Google Sign-In: add `http://localhost:3000` and `http://127.0.0.1:3000` to Google Console → Authorized JavaScript origins; otherwise GSI logs "origin is not allowed". Default Learner/Admin login works without Google.
@@ -84,6 +86,7 @@ lms/
 - `boot` is null until bootstrap completes → always guard with `boot?.` or `if (!boot) return`
 - AI features are offline-preview mode unless an API key (`OPENROUTER_API_KEY`/`OPENAI_API_KEY`/`GEMINI_API_KEY`) is set in `.env` or UI
 - Admin endpoints (`/api/admin/*`) require `role === 'admin'`; contributor role can edit chapter content but not admin console tabs. 403 responses no longer expose the primary admin email.
+- Runtime is single-instance local SQLite. Do not run multiple servers with separate local data files expecting sync; use one persistent DB (or migrate to a shared Turso/Postgres-backed async layer). Use Google sign-in for cross-device identity (stable `google-<sha1(email)>` profile); default login is role-based and not portable.
 - Google GSI: the browser origin must be in the OAuth client's Authorized JavaScript origins; local 3000/127.0.0.1 must be added explicitly. `127.0.0.1` and `localhost` are different origins.
 - IAM "Preview Learner" persists in `localStorage` for admins and is cleared for non-admins; it must NOT call `updateProfile({role})`. Non-admin accounts are self-only; admins need a one-time code for admin/contributor accounts. Use "Back to Admin" to clear the preview.
 - `online_users` has no foreign key (ephemeral presence); do not add one that can fail on stale Turso rows.
