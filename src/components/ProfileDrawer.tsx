@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  BarChart3, Bookmark, BookOpen, Bot, CheckSquare, ClipboardList, Compass, CreditCard,
+  BarChart3, Bookmark, BookOpen, Bot, CheckSquare, ClipboardList, Compass, CreditCard, Mail,
   FileDown, Globe2, Home, Plus, Settings, ShieldCheck, SlidersHorizontal,
   UserCircle2, X
 } from 'lucide-react';
@@ -108,6 +108,12 @@ export function ProfileDrawer({
               </div>
               <div className="min-w-0">
                 <div className="font-bold text-sm truncate">{activeProfile.name}</div>
+                {activeProfile.email && (
+                  <div className="flex items-center gap-1 mt-0.5 text-[11px] text-white/70 truncate" title={activeProfile.email}>
+                    <Mail className="w-3 h-3 shrink-0" />
+                    <span className="truncate">{activeProfile.email}</span>
+                  </div>
+                )}
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                     isAdmin ? 'bg-amber-400 text-[#0b2545]' : 'bg-white/15 text-white'
