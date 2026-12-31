@@ -101,8 +101,11 @@ export async function printBookletElement(sourceEl: HTMLElement, opts: PrintOpti
     /* Full-Blue Front Cover (Page 1, zero margins) */
     .tc-booklet-cover {
       page: tc-cover;
+      box-sizing: border-box;
       width: 210mm;
-      height: 296mm;
+      height: 295mm;
+      max-height: 295mm;
+      min-height: 295mm;
       background: linear-gradient(155deg, #0b2545 0%, #10325c 62%, #071930 100%) !important;
       color: #ffffff !important;
       display: flex;
@@ -132,7 +135,7 @@ export async function printBookletElement(sourceEl: HTMLElement, opts: PrintOpti
     /* Content Chapters & Smart Contents Page */
     .tc-booklet-chapter {
       width: 210mm;
-      min-height: 295mm;
+      min-height: 0;
       padding: 10mm 10mm 14mm 10mm;
       background: ${opts.paperHex};
       margin: 0;
@@ -171,7 +174,6 @@ export async function printBookletElement(sourceEl: HTMLElement, opts: PrintOpti
     }
 
     .tc-pdf-sheet-wrap { display: block; }
-    .tc-pdf-sheet-wrap:not(:last-of-type) { break-after: page; page-break-after: always; }
 
     /* Prose & Pedagogical Elements */
     .tc-prose, .tc-prose p, .tc-prose li, .tc-prose blockquote,
@@ -279,8 +281,11 @@ export async function printBookletElement(sourceEl: HTMLElement, opts: PrintOpti
     /* Full-Blue End Cover (Final Page, zero margins) */
     .tc-booklet-endcover {
       page: tc-cover;
+      box-sizing: border-box;
       width: 210mm;
-      height: 296mm;
+      height: 295mm;
+      max-height: 295mm;
+      min-height: 295mm;
       background: linear-gradient(155deg, #071930 0%, #10325c 55%, #0b2545 100%) !important;
       color: #ffffff !important;
       display: flex;
@@ -288,8 +293,6 @@ export async function printBookletElement(sourceEl: HTMLElement, opts: PrintOpti
       align-items: center;
       justify-content: center;
       text-align: center;
-      break-before: page;
-      page-break-before: always;
       overflow: hidden;
       font-family: 'Inter', system-ui, sans-serif;
     }
@@ -302,7 +305,7 @@ export async function printBookletElement(sourceEl: HTMLElement, opts: PrintOpti
       .tc-booklet-cover, .tc-booklet-endcover { padding: 16mm 16mm 18mm !important; }
       .tc-booklet-chapter {
         width: 210mm !important;
-        min-height: 295mm !important;
+        min-height: 0 !important;
         padding: 10mm 10mm 14mm 10mm !important;
       }
       .tc-booklet-chapter[data-cols='2'] .tc-booklet-chapter-body { column-count: 2 !important; }
