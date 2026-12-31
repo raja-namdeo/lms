@@ -775,8 +775,6 @@ body.tc-focus-mode .tc-chrome {
     box-shadow: none !important;
     background: linear-gradient(160deg, #0b2545 0%, #10325c 62%, #071930 100%) !important;
     color: #ffffff !important;
-    break-after: page !important;
-    page-break-after: always !important;
     overflow: hidden !important;
   }
   /* Content Chapters — exact printable width inside 8mm margins = 194mm */

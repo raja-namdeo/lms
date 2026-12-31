@@ -135,6 +135,125 @@ function logAIUsage(profileId, feature, provider, promptText = '', outputText = 
   } catch {}
 }
 
+function buildOfflineStudyPlan({ examId, targetDate, dailyHours, bookPreference, weakSubjects, strongSubjects, examPhase }) {
+  const exam = db.prepare('SELECT title FROM exams WHERE id = ?').get(examId);
+  const examTitle = exam?.title || examId;
+  const target = targetDate ? new Date(`${targetDate}T00:00:00`) : null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const daysLeft = target && !Number.isNaN(target.getTime()) ? Math.max(0, Math.round((target - today) / 864e5)) : null;
+  const phaseLabel = { foundation: 'Foundation', build: 'Build', revision: 'Revision & Mocks' }[examPhase] || 'Foundation';
+  const bookMap = {
+    ncert: 'NCERT Classes 6–12 (subject-wise) + latest NCERT syllabus',
+    standard: 'One standard reference per GS paper (Polity, Modern History, Economy, Geography, Environment, etc.)',
+    mixed: 'NCERTs for basics + one standard reference per GS paper',
+    notes: 'Verified coaching/topper notes compiled for the exam'
+  };
+  const bookText = bookMap[bookPreference] || bookMap.mixed;
+  const hours = Math.max(1, Math.min(12, Number(dailyHours) || 4));
+  const weak = String(weakSubjects || 'None listed').slice(0, 200);
+  const strong = String(strongSubjects || 'None listed').slice(0, 200);
+  const dateText = targetDate ? `${targetDate}${daysLeft !== null ? ` (${daysLeft} days left)` : ''}` : 'Not set';
+
+  return `## Study Plan (Offline Preview)
+
+This is a **personalized offline template** built from your answers. Add an AI API key for a live, day-by-day generated plan.
+
+### Your Setup
+- **Exam:** ${examTitle}
+- **Target date:** ${dateText}
+- **Daily study:** ${hours} hrs/day
+- **Phase:** ${phaseLabel}
+- **Book preference:** ${bookText}
+- **Weak subjects:** ${weak}
+- **Strong subjects:** ${strong}
+
+### How to Use This Plan
+1. **Week 1–2:** Lock the routine — ${hours} focused hours daily; start with your weakest subject.
+2. **Week 3–6:** Subject-wise build using ${bookText}; solve PYQs at the end of each week.
+3. **Final 3–4 weeks:** Revision + full mocks + answer writing; analyse mistakes and re-do weak areas.
+
+### Weekly Rhythm
+| Day | Focus |
+|---|---|
+| 1–2 | Weak subject — concepts + notes |
+| 3–4 | Second subject — concepts + PYQs |
+| 5 | Consolidation + flashcards |
+| 6 | Mixed PYQ practice + timer |
+| 7 | Weekly revision + plan adjustment |
+
+### Standard Book Resources
+- **Basics:** NCERTs (Class 6–12) for all GS subjects
+- **Standard:** ${bookText}
+- **Practice:** PYQs + chapter-wise mocks
+- **Answer writing:** 2–4 answers/week, increasing to daily in the final phase
+
+### Priority
+- **Weak subjects first:** ${weak}
+- **Strong subjects maintenance:** ${strong}
+- **Phase focus:** ${phaseLabel}
+
+> Live AI planning: set OPENROUTER_API_KEY, OPENAI_API_KEY or GEMINI_API_KEY in .env, then regenerate for a fully personalized day-wise plan.`;
+}
+
+const FEATURE_FLAG_DEFS = [
+  { key: 'ai', label: 'AI Assistant & Evaluators', description: 'AI chat, Mains evaluation, study-plan generation and AI chapter drafts.' },
+  { key: 'pdf_print', label: 'PDF Booklet Print', description: 'A4 booklet preview and Save PDF export for chapters and subjects.' },
+  { key: 'banners', label: 'Trial & Download Banners', description: 'Header trial countdown and the 7-day app-download banner.' },
+  { key: 'other', label: 'Analytics & Extras', description: 'Analytics, Books, Maps, Study Plan and related extra tools.' }
+];
+
+function ensureFeatureFlags() {
+  const ins = db.prepare('INSERT OR IGNORE INTO feature_flags (key, value_json, updated_at) VALUES (?, ?, ?)');
+  for (const f of FEATURE_FLAG_DEFS) ins.run(f.key, 'true', Date.now());
+}
+
+function getFeatureFlags() {
+  const rows = db.prepare('SELECT key, value_json FROM feature_flags').all();
+  const flags = {};
+  for (const f of FEATURE_FLAG_DEFS) {
+    const row = rows.find(r => r.key === f.key);
+    flags[f.key] = row ? parseJson(row.value_json, true) !== false : true;
+  }
+  return flags;
+}
+
+function setFeatureFlags(patch) {
+  const next = getFeatureFlags();
+  const updates = [];
+  for (const [key, value] of Object.entries(patch || {})) {
+    if (!FEATURE_FLAG_DEFS.some(f => f.key === key)) continue;
+    next[key] = value !== false && value !== 0 && value !== 'false';
+    updates.push([key, next[key] ? 'true' : 'false']);
+  }
+  if (updates.length) {
+    const stmt = db.prepare('INSERT INTO feature_flags (key, value_json, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at');
+    for (const [key, value] of updates) stmt.run(key, value, Date.now());
+  }
+  return next;
+}
+
+function featureGate(key) {
+  return getFeatureFlags()[key] !== false;
+}
+
+function enforceSingleAdmin() {
+  const primaryAny = db.prepare('SELECT * FROM profiles WHERE lower(email) = ?').get(PRIMARY_ADMIN_EMAIL);
+  if (primaryAny) {
+    db.prepare("UPDATE profiles SET role = 'admin' WHERE id = ?").run(primaryAny.id);
+    const others = db.prepare("SELECT id FROM profiles WHERE role = 'admin' AND id != ?").all(primaryAny.id);
+    for (const o of others) db.prepare("UPDATE profiles SET role = 'contributor' WHERE id = ?").run(o.id);
+    return;
+  }
+  const anyAdmin = db.prepare("SELECT * FROM profiles WHERE role = 'admin' ORDER BY created_at ASC LIMIT 1").get();
+  if (anyAdmin) {
+    console.warn(`[Admin] No profile with PRIMARY_ADMIN_EMAIL (${PRIMARY_ADMIN_EMAIL}) exists; keeping the existing single admin until that account is created.`);
+  }
+}
+
+ensureFeatureFlags();
+enforceSingleAdmin();
+
 function checkAIBudget() {
   const budget = getSetting('ai_budget', { monthlyCapInr: 500, enabled: true });
   if (budget.enabled === false) return { allowed: false, reason: 'AI features are currently paused by Admin.' };
@@ -427,10 +546,23 @@ function handleApi(req, res, urlObj) {
       const email = String(activeSessProf.email || '').toLowerCase();
       return activeSessProf.role === 'admin' || email === PRIMARY_ADMIN_EMAIL;
     };
+    const isContributorActor = () => activeSessProf?.role === 'contributor';
+    const isContentActor = () => isAdminActor() || isContributorActor();
 
     // Strict permission guard: Admin endpoints require authenticated Admin
     if (p.startsWith('/api/admin/') && !isAdminActor()) {
-      return send(res, 403, { error: `Admin permission required. Only ${PRIMARY_ADMIN_EMAIL} or promoted admins may access this.` });
+      return send(res, 403, { error: 'Admin permission required. Only an administrator may access this.' });
+    }
+
+    // Public feature flags (booleans only — no keys or private data)
+    if (p === '/api/features' && method === 'GET') {
+      return send(res, 200, { features: getFeatureFlags(), definitions: FEATURE_FLAG_DEFS });
+    }
+    if (p === '/api/features' && method === 'PUT') {
+      if (!isAdminActor()) return send(res, 403, { error: 'Only an administrator may change feature flags.' });
+      const b = await readBody(req);
+      const next = setFeatureFlags(b.features || b);
+      return send(res, 200, { features: next });
     }
 
     // ---- AUTH ENDPOINTS (7-day HTTP-only cookie) ----
@@ -453,9 +585,30 @@ function handleApi(req, res, urlObj) {
       }
       const { role = 'learner' } = await readBody(req);
       const targetRole = role === 'admin' ? 'admin' : 'learner';
-      const prof = db.prepare('SELECT * FROM profiles WHERE role = ? ORDER BY created_at ASC LIMIT 1').get(targetRole)
-        || db.prepare('SELECT * FROM profiles ORDER BY created_at ASC LIMIT 1').get();
-      if (!prof) return send(res, 404, { error: 'No local profile found.' });
+      let prof = db.prepare('SELECT * FROM profiles WHERE role = ? ORDER BY created_at ASC LIMIT 1').get(targetRole);
+      if (targetRole === 'admin' && !prof) {
+        const primaryAny = db.prepare('SELECT * FROM profiles WHERE lower(email) = ?').get(PRIMARY_ADMIN_EMAIL);
+        if (primaryAny) {
+          db.prepare("UPDATE profiles SET role = 'admin', trial_ends_at = 0 WHERE id = ?").run(primaryAny.id);
+          prof = primaryAny;
+        } else {
+          const candidate = db.prepare("SELECT * FROM profiles WHERE id = 'admin-default' OR lower(name) LIKE '%admin%' ORDER BY created_at ASC LIMIT 1").get();
+          if (candidate) {
+            if (!candidate.email) db.prepare('UPDATE profiles SET email = ? WHERE id = ?').run(PRIMARY_ADMIN_EMAIL, candidate.id);
+            db.prepare("UPDATE profiles SET role = 'admin', trial_ends_at = 0 WHERE id = ?").run(candidate.id);
+            prof = db.prepare('SELECT * FROM profiles WHERE id = ?').get(candidate.id);
+          }
+        }
+      }
+      if (!prof) {
+        return send(res, 404, {
+          error: targetRole === 'admin'
+            ? 'No admin profile found. Use Google Sign-In or ask the primary admin.'
+            : 'No local profile found.'
+        });
+      }
+      enforceSingleAdmin();
+      prof = db.prepare('SELECT * FROM profiles WHERE id = ?').get(prof.id);
       setSetting('active_profile_id', prof.id);
       const token = signSession(prof.id, prof.role);
       return send(res, 200, { activeProfile: formatProfile(prof) }, { 'Set-Cookie': sessionCookieHeader(token) });
@@ -496,13 +649,14 @@ function handleApi(req, res, urlObj) {
         const role = isAdminEmail ? 'admin' : 'learner';
         const prefs = JSON.stringify({ theme: 'ivory', font: 'serif', fontSize: 16, width: 'normal' });
         const trialEndsAt = Date.now() + 7 * 864e5; // 7-day free trial!
-        db.prepare(`INSERT INTO profiles (id, name, email, avatar_url, role, avatar_color, daily_goal_min, exam_id, target_date, xp, onboarded, trial_ends_at, prefs_json, created_at) VALUES (?, ?, ?, ?, ?, '#0B2545', 120, 'upsc-cse', '2027-05-23', 0, 0, ?, ?, ?)`)
-          .run(id, name, email, avatarUrl, role, trialEndsAt, prefs, Date.now());
+        const now = Date.now();
+        db.prepare(`INSERT INTO profiles (id, name, email, avatar_url, role, avatar_color, daily_goal_min, exam_id, target_date, xp, onboarded, trial_ends_at, prefs_json, created_at, first_seen_at) VALUES (?, ?, ?, ?, ?, '#0B2545', 120, 'upsc-cse', '2027-05-23', 0, 0, ?, ?, ?, ?, ?)`)
+          .run(id, name, email, avatarUrl, role, trialEndsAt, prefs, now, now);
       } else {
         if (exists.is_suspended) {
           return send(res, 403, { error: 'This account has been suspended by Admin.' });
         }
-        db.prepare('UPDATE profiles SET email = ?, avatar_url = COALESCE(NULLIF(?, ""), avatar_url), role = ? WHERE id = ?')
+        db.prepare('UPDATE profiles SET email = ?, avatar_url = COALESCE(NULLIF(?, \'\'), avatar_url), role = ? WHERE id = ?')
           .run(email, avatarUrl, isAdminEmail ? 'admin' : exists.role, exists.id);
       }
       const targetId = exists ? exists.id : id;
@@ -669,15 +823,21 @@ function handleApi(req, res, urlObj) {
         ? db.prepare('SELECT exam_id, plan_id, expires_at FROM enrollments WHERE profile_id = ? AND expires_at > ?').all(activeProfile.id, Date.now())
         : [];
       const isAdminRole = activeProfile?.role === 'admin';
-      const trialActive = !isAdminRole && trialEndsAt > Date.now();
+      const isContributorRole = activeProfile?.role === 'contributor';
+      const primaryEmail = String(activeProfile?.email || '').toLowerCase();
+      const effectiveAdmin = isAdminRole || primaryEmail === PRIMARY_ADMIN_EMAIL;
+      const trialActive = !effectiveAdmin && trialEndsAt > Date.now();
       const trialDaysLeft = trialActive ? Math.max(1, Math.ceil((trialEndsAt - Date.now()) / 864e5)) : 0;
+      // Per-exam independence: trial/paid only unlocks that exam's chapters, not all exams.
+      const paidExams = enrollments.map(e => e.exam_id);
       const access = {
-        isAdmin: isAdminRole,
+        isAdmin: effectiveAdmin,
+        isContributor: isContributorRole,
         trialActive,
         trialDaysLeft,
         trialEndsAt,
-        paidExams: enrollments.map(e => e.exam_id),
-        hasFullAccess: isAdminRole || trialActive || enrollments.length > 0
+        paidExams,
+        hasFullAccess: effectiveAdmin || trialActive || enrollments.length > 0
       };
       const planMarkdown = getSetting('plan_markdown', '');
       const resourcesText = getSetting('resources_text', '');
@@ -690,22 +850,26 @@ function handleApi(req, res, urlObj) {
         razorpayKeyId: RAZORPAY_KEY_ID,
         sessionMaxAgeSec: SESSION_MAX_AGE
       };
-      return send(res, 200, { profiles, activeProfile, exams, papers, state, counts, aiConfig, planMarkdown, resourcesText, auth, access });
+      return send(res, 200, { profiles, activeProfile, exams, papers, state, counts, aiConfig, planMarkdown, resourcesText, auth, access, features: getFeatureFlags() });
     }
 
     // ---- PROFILES ----
     if (p === '/api/profiles' && method === 'POST') {
       const b = await readBody(req);
       const name = String(b.name || '').trim();
-      const role = b.role === 'admin' ? 'admin' : 'learner';
+      const requestedRole = b.role === 'admin' ? 'admin' : b.role === 'contributor' ? 'contributor' : 'learner';
+      if (requestedRole !== 'learner' && !isAdminActor()) {
+        return send(res, 403, { error: 'Only an administrator may create admin or contributor profiles.' });
+      }
       if (name.length < 2 || name.length > 32) return send(res, 400, { error: 'Profile name must be 2–32 characters.' });
-      const id = `${role}-${Date.now().toString(36)}`;
+      const id = `${requestedRole}-${Date.now().toString(36)}`;
       const colors = ['#0B2545', '#134E4A', '#7C2D12', '#312E81', '#1E3A5F'];
       const color = colors[Math.floor(Math.random() * colors.length)];
       const prefs = JSON.stringify({ theme: 'ivory', font: 'serif', fontSize: 16, width: 'normal' });
-      const trialEndsAt = role === 'admin' ? 0 : Date.now() + 7 * 864e5;
-      db.prepare(`INSERT INTO profiles (id, name, role, avatar_color, daily_goal_min, exam_id, target_date, xp, onboarded, trial_ends_at, prefs_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?)`)
-        .run(id, name, role, color, Number(b.daily_goal_min) || 120, b.exam_id || 'upsc-cse', b.target_date || '2027-05-23', trialEndsAt, prefs, Date.now());
+      const trialEndsAt = requestedRole === 'admin' ? 0 : Date.now() + 7 * 864e5;
+      const now = Date.now();
+      db.prepare(`INSERT INTO profiles (id, name, role, avatar_color, daily_goal_min, exam_id, target_date, xp, onboarded, trial_ends_at, prefs_json, created_at, first_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?)`)
+        .run(id, name, requestedRole, color, Number(b.daily_goal_min) || 120, b.exam_id || 'upsc-cse', b.target_date || '2027-05-23', trialEndsAt, prefs, now, now);
       setSetting('active_profile_id', id);
       const profile = formatProfile(db.prepare('SELECT * FROM profiles WHERE id = ?').get(id));
       const token = signSession(profile.id, profile.role);
@@ -727,18 +891,32 @@ function handleApi(req, res, urlObj) {
       const prof = db.prepare('SELECT * FROM profiles WHERE id = ?').get(id);
       if (!prof) return send(res, 404, { error: 'Profile not found.' });
       const b = await readBody(req);
+      const isSelf = sess?.pid === id;
+      if (!isAdminActor() && !isSelf) return send(res, 403, { error: 'You can only edit your own profile.' });
+      if (b.role !== undefined && !isAdminActor()) return send(res, 403, { error: 'Only an administrator may change roles.' });
+      if (b.role !== undefined && !['admin', 'contributor', 'learner'].includes(b.role)) {
+        return send(res, 400, { error: 'Invalid role.' });
+      }
+      const primaryAny = db.prepare('SELECT * FROM profiles WHERE lower(email) = ?').get(PRIMARY_ADMIN_EMAIL);
+      if (b.role !== undefined && prof.role === 'admin' && b.role !== 'admin' && primaryAny?.id === id) {
+        return send(res, 400, { error: 'The primary administrator cannot be demoted.' });
+      }
+      if (b.role === 'admin' && id !== primaryAny?.id) {
+        const otherAdmin = db.prepare("SELECT id FROM profiles WHERE role = 'admin' AND id != ? LIMIT 1").get(id);
+        if (otherAdmin) return send(res, 400, { error: 'Only one admin is allowed. Demote the existing administrator first.' });
+      }
       const nextName = b.name !== undefined ? String(b.name).trim() : prof.name;
-      // Only Admins can change roles; prevent learners from self-promoting!
-      const nextRole = isAdminActor() && (b.role === 'admin' || b.role === 'learner') ? b.role : prof.role;
+      const nextRole = b.role !== undefined ? b.role : prof.role;
       const nextGoal = b.daily_goal_min !== undefined ? Math.max(15, Number(b.daily_goal_min) || 120) : prof.daily_goal_min;
       const nextExam = b.exam_id !== undefined ? String(b.exam_id) : prof.exam_id;
       const nextDate = b.target_date !== undefined ? String(b.target_date) : prof.target_date;
       const nextPrefs = b.prefs !== undefined ? { ...parseJson(prof.prefs_json, {}), ...b.prefs } : parseJson(prof.prefs_json, {});
       db.prepare(`UPDATE profiles SET name = ?, role = ?, daily_goal_min = ?, exam_id = ?, target_date = ?, prefs_json = ? WHERE id = ?`)
         .run(nextName, nextRole, nextGoal, nextExam, nextDate, JSON.stringify(nextPrefs), id);
-      const updated = formatProfile(db.prepare('SELECT * FROM profiles WHERE id = ?').get(id));
-      const token = signSession(updated.id, updated.role);
-      return send(res, 200, { profile: updated, state: getProfileState(id, updated.exam_id) }, { 'Set-Cookie': sessionCookieHeader(token) });
+      enforceSingleAdmin();
+      const updated = db.prepare('SELECT * FROM profiles WHERE id = ?').get(id);
+      const headers = isSelf ? { 'Set-Cookie': sessionCookieHeader(updated.id, updated.role) } : {};
+      return send(res, 200, { profile: formatProfile(updated), state: getProfileState(id, updated.exam_id) }, headers);
     }
 
     // ---- ADMIN-ONLY HUMAN VERIFIED TOGGLE (Articles, Prelims PYQs, Mains PYQs) ----
@@ -793,7 +971,8 @@ function handleApi(req, res, urlObj) {
         SELECT id, exam_id, paper_id, paper_title, subject, unit, slug, title, subtitle, era_tag,
                order_index, subject_order, unit_order, is_stub, is_foundation, is_verified, verified_by, updated_at
         FROM chapters WHERE exam_id = ?
-        ORDER BY subject_order ASC, unit_order ASC, order_index ASC
+        ORDER BY (SELECT p.order_index FROM papers p WHERE p.id = chapters.paper_id) ASC,
+                 subject_order ASC, unit_order ASC, order_index ASC
       `).all(examId);
       const syllabus = db.prepare('SELECT * FROM syllabus_items WHERE exam_id = ? ORDER BY order_index ASC').all(examId);
       const books = db.prepare('SELECT * FROM books WHERE exam_id = ? ORDER BY order_index ASC').all(examId);
@@ -838,7 +1017,7 @@ function handleApi(req, res, urlObj) {
 
     // ---- CHAPTERS CRUD (Admin-Only Writes!) ----
     if (p === '/api/chapters' && method === 'POST') {
-      if (!isAdminActor()) return send(res, 403, { error: 'Only Admin can create chapters.' });
+      if (!isContentActor()) return send(res, 403, { error: 'Only Admin or Contributor can create chapters.' });
       const b = await readBody(req);
       const examId = b.exam_id || 'upsc-cse';
       const paperId = b.paper_id || 'upsc:GS 1';
@@ -860,7 +1039,7 @@ function handleApi(req, res, urlObj) {
     }
 
     if (p === '/api/chapters/reorder' && method === 'POST') {
-      if (!isAdminActor()) return send(res, 403, { error: 'Only Admin can reorder chapters.' });
+      if (!isContentActor()) return send(res, 403, { error: 'Only Admin or Contributor can reorder chapters.' });
       const { updates = [] } = await readBody(req);
       const stmt = db.prepare('UPDATE chapters SET order_index = ?, unit_order = COALESCE(?, unit_order), unit = COALESCE(?, unit), updated_at = ? WHERE id = ?');
       const now = Date.now();
@@ -874,7 +1053,7 @@ function handleApi(req, res, urlObj) {
 
     const chBlocksMatch = p.match(/^\/api\/chapters\/([^/]+)\/blocks$/);
     if (chBlocksMatch && method === 'PUT') {
-      if (!isAdminActor()) return send(res, 403, { error: 'Only Admin can edit chapter content.' });
+      if (!isContentActor()) return send(res, 403, { error: 'Only Admin or Contributor can edit chapter content.' });
       const chId = decodeURIComponent(chBlocksMatch[1]);
       const { blocks = [] } = await readBody(req);
       const now = Date.now();
@@ -944,7 +1123,7 @@ function handleApi(req, res, urlObj) {
       return send(res, 200, { chapter: ch, related: { prelims, mains } });
     }
     if (chMatch && method === 'PATCH') {
-      if (!isAdminActor()) return send(res, 403, { error: 'Only Admin can modify chapters.' });
+      if (!isContentActor()) return send(res, 403, { error: 'Only Admin or Contributor can modify chapters.' });
       const id = decodeURIComponent(chMatch[1]);
       const cur = db.prepare('SELECT * FROM chapters WHERE id = ?').get(id);
       if (!cur) return send(res, 404, { error: 'Chapter not found' });
@@ -954,12 +1133,13 @@ function handleApi(req, res, urlObj) {
       return send(res, 200, { chapter: getChapterWithBlocks(id) });
     }
     if (chMatch && method === 'DELETE') {
-      if (!isAdminActor()) return send(res, 403, { error: 'Only Admin can delete chapters.' });
+      if (!isContentActor()) return send(res, 403, { error: 'Only Admin or Contributor can delete chapters.' });
       db.prepare('DELETE FROM chapters WHERE id = ?').run(decodeURIComponent(chMatch[1]));
       return send(res, 200, { ok: true });
     }
 
     if (p === '/api/booklet/chapters' && method === 'POST') {
+      if (!featureGate('pdf_print')) return send(res, 403, { error: 'PDF booklet export is disabled by the administrator.' });
       const { chapterIds = [], examId, subject } = await readBody(req);
       let ids = chapterIds;
       if (!ids.length && examId && subject) {
@@ -1097,18 +1277,32 @@ function handleApi(req, res, urlObj) {
     // ---- ADMIN EXPORT, VERIFICATION AUDIT, PAYMENTS, AI BUDGET & USER MANAGEMENT ----
     if (p === '/api/admin/users' && method === 'GET') {
       const list = db.prepare(`
-        SELECT p.id, p.name, p.email, p.role, p.avatar_color, p.daily_goal_min, p.exam_id, p.target_date, p.xp, p.is_suspended, p.created_at,
+        SELECT p.id, p.name,
+               CASE WHEN lower(p.email) = ? THEN NULL ELSE p.email END as email,
+               CASE WHEN lower(p.email) = ? THEN 1 ELSE 0 END as is_primary,
+               p.role, p.avatar_color, p.daily_goal_min, p.exam_id, p.target_date, p.xp, p.is_suspended, p.created_at,
                (SELECT COUNT(*) FROM user_notes un WHERE un.profile_id = p.id AND un.is_completed = 1) as completed_chapters,
                (SELECT COALESCE(SUM(active_sec), 0) FROM study_days sd WHERE sd.profile_id = p.id) as total_sec,
                (SELECT COUNT(*) FROM test_analytics ta WHERE ta.profile_id = p.id) as tests_taken,
                (SELECT COALESCE(SUM(amount_inr), 0) FROM payments py WHERE py.profile_id = p.id AND py.status = 'paid') as paid_inr
         FROM profiles p ORDER BY p.created_at DESC
-      `).all();
+      `).all(PRIMARY_ADMIN_EMAIL, PRIMARY_ADMIN_EMAIL);
       return send(res, 200, { users: list });
     }
 
     if (p === '/api/admin/users/suspend' && method === 'POST') {
       const { userId, suspended } = await readBody(req);
+      const target = db.prepare('SELECT id, email, role FROM profiles WHERE id = ?').get(String(userId));
+      if (!target) return send(res, 404, { error: 'User not found.' });
+      if (suspended) {
+        if (target.email && target.email.toLowerCase() === PRIMARY_ADMIN_EMAIL) {
+          return send(res, 400, { error: 'The primary administrator cannot be suspended.' });
+        }
+        if (target.role === 'admin') {
+          const activeAdmins = db.prepare("SELECT COUNT(*) as c FROM profiles WHERE role = 'admin' AND is_suspended = 0").get().c;
+          if (activeAdmins <= 1) return send(res, 400, { error: 'Cannot suspend the last active administrator.' });
+        }
+      }
       db.prepare('UPDATE profiles SET is_suspended = ? WHERE id = ?').run(suspended ? 1 : 0, String(userId));
       return send(res, 200, { ok: true });
     }
@@ -1166,6 +1360,15 @@ function handleApi(req, res, urlObj) {
     if (adminUserMatch && method === 'DELETE') {
       const uid = decodeURIComponent(adminUserMatch[1]);
       if (sess?.pid === uid) return send(res, 400, { error: 'Cannot delete the currently active profile.' });
+      const target = db.prepare('SELECT id, email, role FROM profiles WHERE id = ?').get(uid);
+      if (!target) return send(res, 404, { error: 'User not found.' });
+      if (target.email && target.email.toLowerCase() === PRIMARY_ADMIN_EMAIL) {
+        return send(res, 400, { error: 'Cannot delete the primary administrator.' });
+      }
+      if (target.role === 'admin') {
+        const activeAdmins = db.prepare("SELECT COUNT(*) as c FROM profiles WHERE role = 'admin' AND id != ?").all(uid)[0]?.c || 0;
+        if (activeAdmins === 0) return send(res, 400, { error: 'Cannot delete the last administrator.' });
+      }
       db.prepare('DELETE FROM profiles WHERE id = ?').run(uid);
       return send(res, 200, { ok: true });
     }
@@ -1198,6 +1401,7 @@ function handleApi(req, res, urlObj) {
       });
     }
     if (p === '/api/settings/ai' && method === 'PUT') {
+      if (!isAdminActor()) return send(res, 403, { error: 'Only an administrator may change AI settings.' });
       const b = await readBody(req);
       const prev = getSetting('ai_config', {});
       const cleanedIncoming = b.clearKey ? '' : extractValidKey(b.apiKey, /^sk-/i);
@@ -1221,6 +1425,7 @@ function handleApi(req, res, urlObj) {
 
     // General AI Proxy (used by src/services/aiService.ts)
     if (p === '/api/ai/proxy' && method === 'POST') {
+      if (!featureGate('ai')) return send(res, 403, { error: 'AI features are disabled by the administrator.' });
       const { messages = [], temperature = 0.35, model = '' } = await readBody(req);
       const useReasoning = /r1|reason/i.test(String(model));
       const resAi = await callConfiguredAI(messages, { useReasoning, temperature: Number(temperature) || 0.35 });
@@ -1243,6 +1448,7 @@ function handleApi(req, res, urlObj) {
 
     // Context-aware AI Chatbot (supports structured concept map generation + India/world SVG schematics)
     if (p === '/api/ai/chat' && method === 'POST') {
+      if (!featureGate('ai')) return send(res, 403, { error: 'AI features are disabled by the administrator.' });
       const budget = checkAIBudget();
       if (!budget.allowed) return send(res, 429, { error: budget.reason });
       const { message = '', chapterContext = '', chapterTitle = '', history = [], model = '' } = await readBody(req);
@@ -1265,6 +1471,7 @@ When asked for a **concept map / flowchart / diagram**, include a \`\`\`tc-flow 
 
     // Mains Thinking Evaluator (returns scores, Markdown table, concept map & upgrades)
     if (p === '/api/ai/evaluate-mains' && method === 'POST') {
+      if (!featureGate('ai')) return send(res, 403, { error: 'AI features are disabled by the administrator.' });
       const budget = checkAIBudget();
       if (!budget.allowed) return send(res, 429, { error: budget.reason });
       const { question = '', outline = '', examTitle = 'UPSC CSE' } = await readBody(req);
@@ -1296,6 +1503,7 @@ Format your response in crisp Markdown containing ALL of the following sections:
 
     // Admin AI Article Generator
     if (p === '/api/ai/generate-article' && method === 'POST') {
+      if (!featureGate('ai')) return send(res, 403, { error: 'AI features are disabled by the administrator.' });
       const { title = '', examTitle = 'UPSC CSE', unit = '' } = await readBody(req);
       const msgs = [
         { role: 'system', content: 'Draft a crisp, top-0.1%-ranker textbook Markdown chapter with: In short (1 line), 3 structured subheadings, a Markdown comparison table, Prelims traps, and 1 Mains question.' },
@@ -1314,9 +1522,53 @@ Format your response in crisp Markdown containing ALL of the following sections:
     }
 
     if (p === '/api/settings/plan' && method === 'PUT') {
+      if (!featureGate('other')) return send(res, 403, { error: 'Study plans are disabled by the administrator.' });
       const { planMarkdown } = await readBody(req);
       setSetting('plan_markdown', String(planMarkdown || ''));
       return send(res, 200, { ok: true });
+    }
+
+    // ---- ONLINE USERS PRESENCE (IAM / analytics) ----
+    if (p === '/api/presence/heartbeat' && method === 'POST') {
+      const { profileId, sessionId, pagePath = '/' } = await readBody(req);
+      if (!profileId || !sessionId) return send(res, 400, { error: 'profileId and sessionId required' });
+      const prof = db.prepare('SELECT id, name, role FROM profiles WHERE id = ?').get(profileId);
+      if (!prof) return send(res, 404, { error: 'Profile not found' });
+      const now = Date.now();
+      db.prepare(`
+        INSERT INTO online_users (id, profile_id, profile_name, role, last_seen, session_id, page_path) VALUES (?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET profile_name = excluded.profile_name, role = excluded.role, last_seen = excluded.last_seen, session_id = excluded.session_id, page_path = excluded.page_path
+      `).run(profileId, prof.name, prof.role, now, sessionId, pagePath);
+      // Purge stale entries (older than 10 minutes)
+      db.prepare('DELETE FROM online_users WHERE last_seen < ?').run(now - 10 * 60e3);
+      return send(res, 200, { ok: true });
+    }
+
+    if (p === '/api/presence/online' && method === 'GET') {
+      const cutoff = Date.now() - 10 * 60e3;
+      const online = db.prepare('SELECT * FROM online_users WHERE last_seen >= ? ORDER BY last_seen DESC').all(cutoff);
+      return send(res, 200, { online: online.map(o => ({ ...o, last_seen: o.last_seen })) });
+    }
+
+    // ---- AI STUDY PLAN GENERATOR (interactive Q&A → Topper-style plan + standard books) ----
+    if (p === '/api/ai/study-plan' && method === 'POST') {
+      if (!featureGate('ai')) return send(res, 403, { error: 'AI features are disabled by the administrator.' });
+      const budget = checkAIBudget();
+      if (!budget.allowed) return send(res, 429, { error: budget.reason });
+      const { profileId, examId, targetDate, dailyHours, bookPreference, weakSubjects, strongSubjects, examPhase } = await readBody(req);
+      if (!examId) return send(res, 400, { error: 'examId is required' });
+      const msgs = [
+        {
+          role: 'system',
+          content: `You are Toppercompass AI, an elite UPSC/state-PSC/RRB mentor. Generate a crisp, actionable, day-wise study plan in Markdown.
+Include: (1) a short diagnostic summary from the user's answers, (2) a phased weekly plan (Foundation → Build → Revision → Mock), (3) daily time-blocked routine using ${dailyHours || 4} hrs/day, (4) subject-wise priority, (5) a "Topper Compass" standard-book resource list mapped to the user's book preference (${bookPreference || 'not specified'}), (6) PYQ-solving schedule, (7) answer-writing / mock-test cadence. Be specific with dates working backward from target date ${targetDate || 'not set'}. Mention weak areas: ${weakSubjects || 'none specified'}. Keep it exam-focused, no fluff, use Markdown tables and checklists.`
+        },
+        { role: 'user', content: `Generate a personalized study plan for exam ${examId}. Target date: ${targetDate || 'unset'}. Daily study hours: ${dailyHours || 'unset'}. Standard book preference: ${bookPreference || 'unset'}. Weak subjects: ${weakSubjects || 'none'}. Strong subjects: ${strongSubjects || 'none'}. Exam phase: ${examPhase || 'foundation'}.` }
+      ];
+      const resAi = await callConfiguredAI(msgs, { useReasoning: true, temperature: 0.4 });
+      const planMarkdown = resAi ? resAi.text : buildOfflineStudyPlan({ examId, targetDate, dailyHours, bookPreference, weakSubjects, strongSubjects, examPhase });
+      if (resAi) logAIUsage(profileId || '', 'study_plan', resAi.provider, JSON.stringify({ examId, targetDate, dailyHours, bookPreference }), planMarkdown);
+      return send(res, 200, { planMarkdown, provider: resAi ? resAi.provider : 'Offline Preview' });
     }
 
     return send(res, 404, { error: 'Unknown API endpoint: ' + p });

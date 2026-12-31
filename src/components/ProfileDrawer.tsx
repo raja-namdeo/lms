@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   BarChart3, Bookmark, BookOpen, Bot, CheckSquare, ClipboardList, Compass, CreditCard,
-  FileDown, Globe2, Home, PlayCircle, Plus, Settings, ShieldCheck, SlidersHorizontal,
+  FileDown, Globe2, Home, Plus, Settings, ShieldCheck, SlidersHorizontal,
   UserCircle2, X
 } from 'lucide-react';
 import type { ActiveRoute, Exam, Profile, ProfilePrefs } from '../types';
@@ -19,6 +19,7 @@ interface Props {
   onSwitchProfile: (id: string) => void;
   onCreateProfile: (name: string, role: 'learner' | 'admin') => void;
   onToggleRole: () => void;
+  previewRole: 'admin' | 'learner' | null;
   onLogout?: () => void;
   onOpenPricing?: () => void;
   prefs: ProfilePrefs;
@@ -40,6 +41,7 @@ export function ProfileDrawer({
   onSwitchProfile,
   onCreateProfile,
   onToggleRole,
+  previewRole,
   onLogout,
   onOpenPricing,
   prefs,
@@ -53,27 +55,39 @@ export function ProfileDrawer({
 
   if (!open) return null;
 
-  const isAdmin = activeProfile.role === 'admin';
+  const isAdmin = activeProfile.role === 'admin' && previewRole !== 'learner';
+  const isContributor = activeProfile.role === 'contributor' && previewRole !== 'learner';
   const nav = (r: ActiveRoute) => {
     onNavigate(r);
     onClose();
   };
 
-  const tools: Array<{ id: ActiveRoute; label: string; desc: string; icon: any; badge?: string; adminOnly?: boolean }> = [
-    { id: 'home', label: 'Dashboard Overview', desc: 'Countdown, streak & continue reading', icon: Home },
-    { id: 'tests', label: 'Mock Tests & PYQs', desc: '1,202 Prelims + 888 Mains + custom drills', icon: ClipboardList, badge: `${testCount}` },
-    { id: 'analytics', label: 'Analytics & Insights', desc: 'Study hours, accuracy & PYQ weightage', icon: BarChart3 },
-    { id: 'bookmarks', label: 'Bookmarks & Notes', desc: 'Pinned chapters & personal highlights', icon: Bookmark, badge: `${bookmarkCount}` },
-    { id: 'booklet', label: 'Booklet PDF / MD Export', desc: 'Cover page, TOC & typeset A4 print', icon: FileDown },
-    { id: 'syllabus', label: 'Official Syllabus Tracker', desc: 'Line-by-line mastery checklist', icon: CheckSquare },
-    { id: 'books', label: 'Standard Books Tracker', desc: 'R1 / R2 / R3 / Final Revision', icon: BookOpen },
-    { id: 'maps', label: 'Atlas & Interactive Maps', desc: 'Projected geography & IR maps', icon: Globe2 },
-    { id: 'videos', label: 'Video Lectures', desc: 'Sansad TV & standard educational films', icon: PlayCircle },
-    { id: 'plan', label: 'Study Plan & Targets', desc: 'Phase roadmap & editable goals', icon: Compass },
-    { id: 'ai', label: 'AI Assistant (DeepSeek)', desc: 'OpenRouter key, summarizer & PYQ stubs', icon: Bot },
-    { id: 'admin', label: 'Curriculum Manager', desc: 'Add/reorder chapters, bulk import/export', icon: ShieldCheck, adminOnly: true },
-    { id: 'settings', label: 'App & Reading Settings', desc: 'Appearance, daily goal & DB backup', icon: Settings }
+  const tools: Array<{ id: ActiveRoute; label: string; desc: string; icon: any; badge?: string; adminOnly?: boolean; section: 'core' | 'bookmark' | 'plan' | 'admin' }> = [
+    { id: 'home', label: 'Dashboard', desc: 'Countdown, streak & continue reading', icon: Home, section: 'core' },
+    { id: 'tests', label: 'Mock Tests & PYQs', desc: '1,202 Prelims + 888 Mains + custom drills', icon: ClipboardList, badge: `${testCount}`, section: 'core' },
+    { id: 'bookmarks', label: 'Bookmarks & Notes', desc: 'Pinned chapters & personal highlights', icon: Bookmark, badge: `${bookmarkCount}`, section: 'bookmark' },
+    { id: 'booklet', label: 'Booklet PDF / MD Export', desc: 'Cover page, TOC & typeset A4 print', icon: FileDown, section: 'bookmark' },
+    { id: 'maps', label: 'Atlas & Interactive Maps', desc: 'Projected geography & IR maps', icon: Globe2, section: 'bookmark' },
+    { id: 'analytics', label: 'Study Analytics', desc: 'Hours, accuracy & progress', icon: BarChart3, section: 'plan' },
+    { id: 'syllabus', label: 'Syllabus Tracker', desc: 'Line-by-line mastery checklist', icon: CheckSquare, section: 'plan' },
+    { id: 'books', label: 'Standard Books Tracker', desc: 'R1 / R2 / R3 / Final Revision', icon: BookOpen, section: 'plan' },
+    { id: 'plan', label: 'Study Plan & Targets', desc: 'Phase roadmap & editable goals', icon: Compass, section: 'plan' },
+    { id: 'ai', label: 'AI Assistant Settings', desc: 'OpenRouter key & AI config', icon: Bot, adminOnly: true, section: 'admin' },
+    { id: 'admin', label: 'Curriculum Manager', desc: 'Add/reorder chapters, bulk import/export', icon: ShieldCheck, adminOnly: true, section: 'admin' },
+    { id: 'settings', label: 'App & Reading Settings', desc: 'Appearance, daily goal & DB backup', icon: Settings, section: 'admin' }
   ];
+
+  const SECTIONS: Array<{ key: 'core' | 'bookmark' | 'plan' | 'admin'; label: string }> = [
+    { key: 'core', label: 'Core' },
+    { key: 'bookmark', label: 'Bookmarks & Notes' },
+    { key: 'plan', label: 'Study Plan & Analytics' },
+    { key: 'admin', label: 'Admin & Settings' }
+  ];
+
+  const sectionedTools = SECTIONS.map(s => ({
+    ...s,
+    tools: tools.filter(t => t.section === s.key && (!t.adminOnly || isAdmin))
+  })).filter(s => s.tools.length > 0);
 
   return (
     <div className="fixed inset-0 z-50 tc-no-print" aria-modal="true" role="dialog" aria-label="Profile and study tools menu">
@@ -98,7 +112,13 @@ export function ProfileDrawer({
                   <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                     isAdmin ? 'bg-amber-400 text-[#0b2545]' : 'bg-white/15 text-white'
                   }`}>
-                    {isAdmin ? 'Admin Mode' : 'Learner Mode'}
+                    {isAdmin
+                      ? 'Admin Mode'
+                      : isContributor
+                        ? 'Contributor'
+                        : previewRole === 'learner'
+                          ? 'Learner Preview'
+                          : 'Learner Mode'}
                   </span>
                   <span className="text-[11px] text-white/75">{activeProfile.xp} XP</span>
                 </div>
@@ -114,18 +134,26 @@ export function ProfileDrawer({
             </button>
           </div>
 
-          {/* Instant Role Switcher (Admin-only so learners cannot elevate themselves!) */}
+          {/* Role Preview (Admin-only; does not change the saved role) */}
           <div className="mt-3 pt-3 border-t border-white/15 flex items-center justify-between gap-2">
-            <span className="text-[11px] text-white/80">{isAdmin ? 'Admin Controls' : 'Student Account'}</span>
+            <span className="text-[11px] text-white/80">
+              {isAdmin ? 'Admin Controls' : previewRole === 'learner' ? 'Learner Preview' : 'Student Account'}
+            </span>
             <div className="flex items-center gap-1.5">
-              {isAdmin && (
+              {activeProfile.role === 'admin' && (
                 <button
                   type="button"
                   onClick={onToggleRole}
                   className="px-2.5 py-1 rounded-md bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold transition"
                 >
-                  Preview Learner
+                  {previewRole === 'learner' ? 'Back to Admin' : 'Preview Learner'}
                 </button>
+              )}
+              {activeProfile.role === 'contributor' && (
+                <span className="px-2.5 py-1 rounded-md bg-white/10 text-white/70 text-[11px] font-semibold">Contributor</span>
+              )}
+              {activeProfile.role === 'learner' && (
+                <span className="px-2.5 py-1 rounded-md bg-white/10 text-white/70 text-[11px] font-semibold">Learner</span>
               )}
               {onLogout && (
                 <button
@@ -180,44 +208,46 @@ export function ProfileDrawer({
               <span className="px-2 py-0.5 rounded-full bg-white/20 text-[10px]">₹299+</span>
             </button>
           )}
-          <div>
-            <div className="px-2 pb-1.5 text-[10px] font-extrabold uppercase tracking-wider tc-muted">
-              Study Tools &amp; Modules
+            <div>
+              {sectionedTools.map(sec => (
+                <div key={sec.key} className="space-y-1">
+                  <div className="px-2 pb-1.5 text-[10px] font-extrabold uppercase tracking-wider tc-muted">
+                    {sec.label}
+                  </div>
+                  <div className="space-y-0.5">
+                    {sec.tools.map(t => {
+                      const Icon = t.icon;
+                      const active = route === t.id;
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => nav(t.id)}
+                          className={`w-full min-h-[44px] px-2.5 py-2 rounded-xl flex items-center gap-3 text-left transition ${
+                            active
+                              ? 'bg-[#0b2545] text-white shadow-sm'
+                              : 'hover:bg-slate-100 dark:hover:bg-slate-800/70 tc-ink'
+                          }`}
+                        >
+                          <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-amber-300' : 'text-[#0b2545] dark:text-amber-400'}`} />
+                          <div className="min-w-0 flex-1">
+                            <div className="text-[13px] font-semibold leading-tight truncate">{t.label}</div>
+                            <div className={`text-[11px] truncate ${active ? 'text-white/75' : 'tc-muted'}`}>{t.desc}</div>
+                          </div>
+                          {t.badge && (
+                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                              active ? 'bg-white/20 text-white' : 'bg-slate-200/80 dark:bg-slate-700 tc-soft'
+                            }`}>
+                              {t.badge}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
-            <div className="space-y-1">
-              {tools
-                .filter(t => !t.adminOnly || isAdmin)
-                .map(t => {
-                  const Icon = t.icon;
-                  const active = route === t.id;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => nav(t.id)}
-                      className={`w-full min-h-[44px] px-2.5 py-2 rounded-xl flex items-center gap-3 text-left transition ${
-                        active
-                          ? 'bg-[#0b2545] text-white shadow-sm'
-                          : 'hover:bg-slate-100 dark:hover:bg-slate-800/70 tc-ink'
-                      }`}
-                    >
-                      <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-amber-300' : 'text-[#0b2545] dark:text-amber-400'}`} />
-                      <div className="min-w-0 flex-1">
-                        <div className="text-[13px] font-semibold leading-tight truncate">{t.label}</div>
-                        <div className={`text-[11px] truncate ${active ? 'text-white/75' : 'tc-muted'}`}>{t.desc}</div>
-                      </div>
-                      {t.badge && (
-                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
-                          active ? 'bg-white/20 text-white' : 'bg-slate-200/80 dark:bg-slate-700 tc-soft'
-                        }`}>
-                          {t.badge}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-            </div>
-          </div>
 
           {/* Quick Reading Controls */}
           <div className="p-3 rounded-xl tc-surface-alt border tc-border space-y-2.5">

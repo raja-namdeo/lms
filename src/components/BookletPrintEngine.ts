@@ -9,10 +9,37 @@ export interface PrintOptions {
   paperHex: string;
 }
 
+function collectAppCss(): string {
+  const chunks: string[] = [];
+  const walk = (rules: CSSRuleList) => {
+    for (let i = 0; i < rules.length; i++) {
+      const rule = rules[i] as any;
+      if (!rule) continue;
+      if (rule instanceof CSSMediaRule) {
+        if (/print/i.test(rule.conditionText || '')) continue;
+        try { walk(rule.cssRules); } catch {}
+      } else if (rule instanceof CSSPageRule || rule instanceof CSSImportRule) {
+        continue;
+      } else if (rule instanceof CSSStyleRule) {
+        chunks.push(rule.cssText);
+      } else if (rule.cssRules) {
+        try { walk(rule.cssRules); } catch {}
+      }
+    }
+  };
+  for (const sheet of Array.from(document.styleSheets)) {
+    try {
+      if (sheet.href && new URL(sheet.href).origin !== window.location.origin) continue;
+      walk(sheet.cssRules);
+    } catch {}
+  }
+  return chunks.join('\n').replace(/<\/style/gi, '<\\/style');
+}
+
 export async function printBookletElement(sourceEl: HTMLElement, opts: PrintOptions): Promise<void> {
   // Clone the rendered preview stage and force all collapsible <details> open
   const clone = sourceEl.cloneNode(true) as HTMLElement;
-  clone.querySelectorAll('.tc-pdf-page-label, .tc-no-print, .tc-booklet-footer').forEach(el => el.remove());
+  clone.querySelectorAll('.tc-pdf-page-label, .tc-no-print').forEach(el => el.remove());
   clone.querySelectorAll('details').forEach(d => {
     d.setAttribute('open', 'true');
   });
@@ -21,41 +48,23 @@ export async function printBookletElement(sourceEl: HTMLElement, opts: PrintOpti
   clone.style.transform = 'none';
   clone.style.zoom = '1';
   const safeHtml = clone.innerHTML.replace(/<details\b(?![^>]*\bopen\b)/gi, '<details open="true"');
+  const appCss = collectAppCss();
 
   const fontStack =
     opts.fontStyle === 'hand'
       ? "'Patrick Hand', 'Literata', cursive"
       : "'Literata', Georgia, serif";
 
-  const bodySize = opts.density === 'dense' ? '8.4pt' : '10pt';
-  const bodyLead = opts.density === 'dense' ? '1.36' : '1.52';
+  const bodySize = opts.density === 'dense' ? '9pt' : '10.5pt';
+  const bodyLead = opts.density === 'dense' ? '1.38' : '1.56';
 
   const css = `
     @page {
       size: A4 portrait;
-      margin: 9mm 9mm 12mm 9mm;
+      margin: 0;
       background: ${opts.paperHex};
       @top-left { content: none; }
       @top-right { content: none; }
-      @bottom-left {
-        content: string(tc-doc-title);
-        font-family: 'Inter', system-ui, sans-serif;
-        font-size: 7pt;
-        color: #475569;
-        border-top: 0.5pt solid #cbd5e1;
-        padding-top: 2pt;
-        width: 100%;
-      }
-      @bottom-right {
-        content: 'Page ' counter(page) ' of ' counter(pages);
-        font-family: 'Inter', system-ui, sans-serif;
-        font-size: 7pt;
-        font-weight: 700;
-        color: #0b2545;
-        border-top: 0.5pt solid #cbd5e1;
-        padding-top: 2pt;
-        white-space: nowrap;
-      }
     }
     @page tc-cover {
       size: A4 portrait;
@@ -94,25 +103,22 @@ export async function printBookletElement(sourceEl: HTMLElement, opts: PrintOpti
       page: tc-cover;
       width: 210mm;
       height: 296mm;
-      padding: 20mm 16mm 18mm;
       background: linear-gradient(155deg, #0b2545 0%, #10325c 62%, #071930 100%) !important;
       color: #ffffff !important;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      break-after: page;
-      page-break-after: always;
       overflow: hidden;
       font-family: 'Inter', system-ui, sans-serif;
     }
     .tc-booklet-cover h1 {
       font-family: 'Literata', Georgia, serif;
-      font-size: 32pt;
+      font-size: 36pt;
       line-height: 1.15;
       margin: 10pt 0;
       color: #ffffff;
     }
-    .tc-booklet-cover p { color: rgba(255,255,255,0.85); font-size: 11pt; line-height: 1.5; }
+    .tc-booklet-cover p { color: rgba(255,255,255,0.85); font-size: 12pt; line-height: 1.5; }
     .tc-booklet-cover svg { display: inline-block; vertical-align: middle; }
     .tc-booklet-cover .border-b { border-bottom: 1px solid rgba(255,255,255,0.22); padding-bottom: 14pt; }
     .tc-booklet-cover .border-t { border-top: 1px solid rgba(255,255,255,0.22); padding-top: 14pt; }
@@ -125,25 +131,27 @@ export async function printBookletElement(sourceEl: HTMLElement, opts: PrintOpti
 
     /* Content Chapters & Smart Contents Page */
     .tc-booklet-chapter {
-      width: 100%;
+      width: 210mm;
+      min-height: 295mm;
+      padding: 10mm 10mm 14mm 10mm;
       background: ${opts.paperHex};
-      padding: 0;
       margin: 0;
-      display: block;
-      break-before: page;
-      page-break-before: always;
+      display: flex;
+      flex-direction: column;
       font-family: ${fontStack};
     }
     .tc-booklet-chapter-frame {
-      display: block;
-      border: 0.6pt solid rgba(11, 37, 69, 0.18);
-      padding: 3.5mm 4mm;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      border: 0.75pt solid rgba(11, 37, 69, 0.16);
+      padding: 5mm 5.5mm 4mm 5.5mm;
       background: ${opts.paperHex};
     }
     .tc-booklet-chapter-title {
       string-set: tc-doc-title attr(data-running-title);
       font-family: ${fontStack};
-      font-size: 16pt;
+      font-size: 18pt;
       font-weight: 700;
       color: #0b2545;
       margin: 2pt 0 3pt;
@@ -162,6 +170,9 @@ export async function printBookletElement(sourceEl: HTMLElement, opts: PrintOpti
       max-width: 100%;
     }
 
+    .tc-pdf-sheet-wrap { display: block; }
+    .tc-pdf-sheet-wrap:not(:last-of-type) { break-after: page; page-break-after: always; }
+
     /* Prose & Pedagogical Elements */
     .tc-prose, .tc-prose p, .tc-prose li, .tc-prose blockquote,
     .tc-ped-card, .tc-ped-card p, .tc-ped-card li {
@@ -176,7 +187,7 @@ export async function printBookletElement(sourceEl: HTMLElement, opts: PrintOpti
     .tc-prose ul, .tc-prose ol { margin: 0 0 4.5pt; padding-left: 12pt; }
     .tc-prose li { margin-bottom: 1.8pt; }
     .tc-prose h2 {
-      font-size: 10.5pt;
+      font-size: 11pt;
       font-weight: 700;
       color: #0b2545;
       border-bottom: 1pt solid #0b2545;
@@ -203,7 +214,7 @@ export async function printBookletElement(sourceEl: HTMLElement, opts: PrintOpti
       table-layout: fixed;
       border-collapse: collapse;
       margin: 4pt 0;
-      font-size: 7.4pt;
+      font-size: 8pt;
       line-height: 1.28;
     }
     th {
@@ -270,7 +281,6 @@ export async function printBookletElement(sourceEl: HTMLElement, opts: PrintOpti
       page: tc-cover;
       width: 210mm;
       height: 296mm;
-      padding: 24mm 20mm;
       background: linear-gradient(155deg, #071930 0%, #10325c 55%, #0b2545 100%) !important;
       color: #ffffff !important;
       display: flex;
@@ -286,6 +296,18 @@ export async function printBookletElement(sourceEl: HTMLElement, opts: PrintOpti
     .tc-booklet-endcover .text-amber-300 { color: #fcd34d; }
     .tc-booklet-endcover .uppercase { text-transform: uppercase; letter-spacing: 0.16em; }
     .tc-booklet-endcover .border-t { border-top: 1px solid rgba(255,255,255,0.22); padding-top: 14pt; margin-top: 20pt; }
+
+    /* Match the on-screen A4 preview exactly (desktop print metrics) */
+    @media print {
+      .tc-booklet-cover, .tc-booklet-endcover { padding: 16mm 16mm 18mm !important; }
+      .tc-booklet-chapter {
+        width: 210mm !important;
+        min-height: 295mm !important;
+        padding: 10mm 10mm 14mm 10mm !important;
+      }
+      .tc-booklet-chapter[data-cols='2'] .tc-booklet-chapter-body { column-count: 2 !important; }
+      .tc-booklet-chapter[data-cols='1'] .tc-booklet-chapter-body { column-count: 1 !important; }
+    }
   `;
 
   const html = `<!doctype html>
@@ -296,6 +318,7 @@ export async function printBookletElement(sourceEl: HTMLElement, opts: PrintOpti
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Literata:ital,wght@0,400;0,600;0,700;1,400&family=Patrick+Hand&display=swap" rel="stylesheet">
+  <style>${appCss}</style>
   <style>${css}</style>
 </head>
 <body>${safeHtml}</body>
@@ -303,10 +326,10 @@ export async function printBookletElement(sourceEl: HTMLElement, opts: PrintOpti
 
   const iframe = document.createElement('iframe');
   iframe.style.position = 'fixed';
-  iframe.style.right = '0';
-  iframe.style.bottom = '0';
-  iframe.style.width = '0';
-  iframe.style.height = '0';
+  iframe.style.left = '-10000px';
+  iframe.style.top = '0';
+  iframe.style.width = '794px';
+  iframe.style.height = '1123px';
   iframe.style.border = '0';
   iframe.setAttribute('aria-hidden', 'true');
   document.body.appendChild(iframe);

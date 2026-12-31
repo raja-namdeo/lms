@@ -1,15 +1,20 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend, type ChartOptions
+} from 'chart.js';
+import { Line } from 'react-chartjs-2';
 import {
   ArrowDown, ArrowUp, Award, BarChart3, Bookmark, BookOpen, Bot, CheckCircle2, CheckSquare, Compass,
   CreditCard, Download, Flame, Globe2, Plus, Save, Search, Settings, ShieldCheck, Sparkles, Target, Trash2
 } from 'lucide-react';
 import type {
-  AIConfig, AtlasMap, BookItem, ChapterMeta, Exam, GoalPlan, Paper, PaymentRecord, Profile, ProfileState, ReferralCode, SyllabusItem
+  AIConfig, AtlasMap, BookItem, ChapterMeta, Exam, FeatureFlagDefinition, FeatureFlags, GoalPlan, Paper, PaymentRecord, Profile, ProfileState, ReferralCode, SyllabusItem, TestRecord
 } from '../types';
 import { api } from '../services/api';
 import { draftMissingChapter, generatePYQs, RECOMMENDED_MODELS } from '../services/aiService';
 import { InteractiveIndiaMap, MarkdownProse } from '../components/PedagogicalBlocks';
 import { downloadTextFile } from '../components/MarkdownExporter';
+import { VerifiedIcon } from '../components/VerifiedIcon';
 
 /* ============================================================
    VECTOR SVG BAR CHART (Prints razor-sharp in PDF!)
@@ -23,7 +28,7 @@ function SvgBarChart({ title, data, unit = '' }: { title: string; data: Array<[s
         {data.map(([label, val]) => (
           <div key={label} className="grid grid-cols-[120px_1fr_48px] gap-2.5 items-center text-xs">
             <span className="truncate tc-soft font-medium" title={label}>{label}</span>
-            <svg viewBox="0 0 300 14" className="w-full h-3.5" preserveAspectRatio="none">
+            <svg viewBox="0 0 300 14" className="w-full h-4" preserveAspectRatio="none">
               <rect width="300" height="14" rx="7" fill="#e2e8f0" />
               <rect width={(val / max) * 300} height="14" rx="7" fill="#0b2545" />
             </svg>
@@ -35,8 +40,85 @@ function SvgBarChart({ title, data, unit = '' }: { title: string; data: Array<[s
   );
 }
 
+ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend);
+
 /* ============================================================
-   ANALYTICS VIEW
+   ACTIVITY LINE CHART — Last 14 Days Study Minutes (Chart.js)
+   ============================================================ */
+function ActivityLineChart({ data }: { data: Array<[string, number]> }) {
+  const [dark, setDark] = useState(() =>
+    typeof document !== 'undefined' && document.documentElement.getAttribute('data-tc-theme') === 'dark'
+  );
+
+  useEffect(() => {
+    const sync = () => setDark(document.documentElement.getAttribute('data-tc-theme') === 'dark');
+    sync();
+    const mo = new MutationObserver(sync);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-tc-theme'] });
+    return () => mo.disconnect();
+  }, []);
+
+  const values = data.map(d => d[1]);
+  const chartData = {
+    labels: data.map(d => d[0]),
+    datasets: [{
+      label: 'Study minutes',
+      data: values,
+      borderColor: dark ? '#fcd34d' : '#0b2545',
+      backgroundColor: dark ? 'rgba(252,211,77,0.18)' : 'rgba(11,37,69,0.12)',
+      pointBackgroundColor: dark ? '#fcd34d' : '#0b2545',
+      pointBorderColor: dark ? '#0b2545' : '#ffffff',
+      pointRadius: 3,
+      pointHoverRadius: 5,
+      borderWidth: 2,
+      fill: true,
+      tension: 0.35
+    }]
+  };
+
+  const options: ChartOptions<'line'> = {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: { duration: 350 },
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: dark ? '#0f172a' : '#0b2545',
+        titleColor: '#f8fafc',
+        bodyColor: '#e2e8f0',
+        callbacks: { label: ctx => `${ctx.parsed.y} min` }
+      }
+    },
+    scales: {
+      x: {
+        grid: { display: false },
+        ticks: { color: dark ? '#94a3b8' : '#526075', maxRotation: 0, autoSkipPadding: 12, font: { size: 10 } }
+      },
+      y: {
+        beginAtZero: true,
+        grid: { color: dark ? 'rgba(148,163,184,0.18)' : 'rgba(11,37,69,0.10)' },
+        ticks: { color: dark ? '#94a3b8' : '#526075', precision: 0, callback: v => `${v}m`, font: { size: 10 } }
+      }
+    }
+  };
+
+  return (
+    <div className="tc-avoid-break">
+      <h3 className="text-xs font-extrabold uppercase tracking-wider tc-muted mb-3">Activity Trend — Last 14 Days</h3>
+      <div className="h-[180px] w-full">
+        <Line data={chartData} options={options} />
+      </div>
+      <div className="flex flex-wrap justify-between gap-2 text-[10px] tc-soft px-1 mt-1">
+        <span className="tc-muted">Last study: {values.length ? `${values[values.length - 1]}m today` : 'No activity yet'}</span>
+        <span className="tc-muted">Best: {Math.max(0, ...values)}m</span>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   ANALYTICS VIEW — Minimal & Reliable (Engagement · Score · Progress)
    ============================================================ */
 export function AnalyticsView({
   chapters, state, profile, onSaveGoal
@@ -52,29 +134,51 @@ export function AnalyticsView({
   const [editingGoal, setEditingGoal] = useState(!savedGoal);
   const [goalMsg, setGoalMsg] = useState('');
 
+  const dayKey = (o = 0) => new Date(Date.now() - o * 864e5).toLocaleDateString('en-CA');
+
+  // Engagement metrics
+  const doneCount = chapters.filter(c => state.userNotes[c.id]?.is_completed).length;
+  const overallPct = chapters.length ? Math.round((doneCount / chapters.length) * 100) : 0;
+  const todayKey = new Date().toLocaleDateString('en-CA');
+  const todayMin = Math.round((state.studyDays[todayKey] || 0) / 60);
+  const dailyGoalPct = Math.min(100, Math.round((todayMin / Math.max(15, profile.daily_goal_min || 120)) * 100));
+  let streak = 0;
+  while (state.studyDays[dayKey(streak)]) streak++;
+  const totalSec = Object.values(state.studyDays || {}).reduce((a, b) => a + b, 0);
+  const totalHrs = Math.floor(totalSec / 3600);
+
+  // Score metrics
+  const totalRight = state.tests.reduce((a, t) => a + (t.correct_count || 0), 0);
+  const totalWrong = state.tests.reduce((a, t) => a + (t.wrong_count || 0), 0);
+  const accuracyPct = totalRight + totalWrong > 0 ? Math.round((totalRight / (totalRight + totalWrong)) * 100) : 0;
+  const bestScore = state.tests.reduce((b, t) => (t.max_score > 0 && t.score / t.max_score > (b.max_score > 0 ? b.score / b.max_score : 0) ? t : b), { score: 0, max_score: 0, test_name: '' } as TestRecord);
+  const testsPassed = state.tests.filter(t => t.max_score > 0 && t.score / t.max_score >= 0.4).length;
+
+  // Progress per paper
+  const paperNames = [...new Set(chapters.map(c => c.paper_title))];
+  const paperStats = paperNames.map(pn => {
+    const list = chapters.filter(c => c.paper_title === pn);
+    const done = list.filter(c => state.userNotes[c.id]?.is_completed).length;
+    const sec = list.reduce((a, c) => a + (state.userNotes[c.id]?.time_spent_sec || 0), 0);
+    return { paper: pn, done, total: list.length, pct: list.length ? Math.round((done / list.length) * 100) : 0, min: Math.round(sec / 60) };
+  });
+
+  // 14-day activity for engagement sparkline
   const days = [...Array(14)].map((_, i): [string, number] => {
     const dk = new Date(Date.now() - (13 - i) * 864e5).toLocaleDateString('en-CA');
     return [dk.slice(5), Math.round((state.studyDays[dk] || 0) / 60)];
   });
 
-  const subjects = [...new Set(chapters.map(c => c.subject))].slice(0, 10);
-  const subProgress: Array<[string, number]> = subjects.map(s => {
-    const list = chapters.filter(c => c.subject === s);
-    const done = list.filter(c => state.userNotes[c.id]?.is_completed).length;
-    return [s, list.length ? Math.round((done / list.length) * 100) : 0];
+  // 30-day heatmap
+  const heatmap30 = [...Array(30)].map((_, i) => {
+    const dk = new Date(Date.now() - (29 - i) * 864e5).toLocaleDateString('en-CA');
+    return { dk, mins: Math.round((state.studyDays[dk] || 0) / 60) };
   });
 
-  const totalSec = Object.values(state.studyDays || {}).reduce((a, b) => a + b, 0);
-  const totalHrs = Math.floor(totalSec / 3600);
-  const doneCount = chapters.filter(c => state.userNotes[c.id]?.is_completed).length;
-  const remainingChapters = Math.max(0, chapters.length - doneCount);
-  const pyqsAttempted = state.tests.reduce((a, t) => a + (t.correct_count || 0) + (t.wrong_count || 0), 0);
-  let streak = 0;
-  while (state.studyDays[new Date(Date.now() - streak * 864e5).toLocaleDateString('en-CA')]) streak++;
-
-  // Compute human-realistic daily goal based on deadline & rest days
   const daysUntilExam = Math.max(14, Math.ceil((new Date(goalDate).getTime() - Date.now()) / 864e5));
-  const effectiveStudyDays = Math.max(10, Math.round(daysUntilExam * ((7 - restDays) / 7) * 0.85)); // 15% revision buffer!
+  // Fewer rest days = more intensive = MORE articles per day (inverse relationship).
+  const effectiveStudyDays = Math.max(10, Math.round(daysUntilExam * ((restDays + 1) / 7) * 0.85));
+  const remainingChapters = Math.max(0, chapters.length - doneCount);
   const realisticDailyArticles = Math.max(1, Math.min(8, Math.ceil(remainingChapters / effectiveStudyDays)));
   const realisticDailyPyqs = Math.max(10, Math.min(60, Math.ceil(1200 / effectiveStudyDays)));
   const realisticDailyMin = Math.max(45, Math.min(360, realisticDailyArticles * 30 + Math.round(realisticDailyPyqs * 1.2)));
@@ -91,132 +195,90 @@ export function AnalyticsView({
       locked: true
     });
     setEditingGoal(false);
-    setGoalMsg('Realistic goal locked & synced to your profile!');
+    setGoalMsg('Goal locked & synced to your profile!');
     setTimeout(() => setGoalMsg(''), 3000);
   };
 
-  const completedSubjects = subjects.filter(s => {
-    const list = chapters.filter(c => c.subject === s);
-    return list.length > 0 && list.every(c => state.userNotes[c.id]?.is_completed);
-  }).length;
-
+  const allSubjects = [...new Set(chapters.map(c => c.subject))];
   const badges = [
-    { label: 'First Step', sub: '1 chapter done', kind: 'Course', earned: doneCount >= 1 },
-    { label: 'Momentum Builder', sub: '10 chapters done', kind: 'Course', earned: doneCount >= 10 },
-    { label: 'Subject Master', sub: 'Finish 1 full subject', kind: 'Course', earned: completedSubjects >= 1 },
-    { label: 'PYQ Challenger', sub: 'Submit 1 mock test', kind: 'Course', earned: state.tests.length >= 1 },
-    { label: '3-Day Streak', sub: '3 consecutive days', kind: 'Time', earned: streak >= 3 },
-    { label: '7-Day Discipline', sub: '7 consecutive days', kind: 'Time', earned: streak >= 7 },
-    { label: 'Deep Focus (5h)', sub: '5+ hours in this exam', kind: 'Time', earned: totalHrs >= 5 },
-    { label: 'Ranker Hours (25h)', sub: '25+ hours in this exam', kind: 'Time', earned: totalHrs >= 25 }
+    { label: 'First Step', sub: '1 chapter done', earned: doneCount >= 1 },
+    { label: 'Momentum Builder', sub: '10 chapters done', earned: doneCount >= 10 },
+    { label: 'Subject Master', sub: 'Finish 1 full subject', earned: allSubjects.some(s => chapters.filter(c => c.subject === s).every(c => state.userNotes[c.id]?.is_completed)) },
+    { label: 'PYQ Challenger', sub: 'Submit 1 mock test', earned: state.tests.length >= 1 },
+    { label: '3-Day Streak', sub: '3 consecutive days', earned: streak >= 3 },
+    { label: '7-Day Discipline', sub: '7 consecutive days', earned: streak >= 7 },
+    { label: 'Deep Focus (5h)', sub: '5+ hours tracked', earned: totalHrs >= 5 },
+    { label: 'Ranker Hours (25h)', sub: '25+ hours tracked', earned: totalHrs >= 25 }
   ];
-
-  const todayKey = new Date().toLocaleDateString('en-CA');
-  const todayMin = Math.round((state.studyDays[todayKey] || 0) / 60);
-  const dailyGoalPct = Math.min(100, Math.round((todayMin / Math.max(15, profile.daily_goal_min || 120)) * 100));
-  const overallPct = chapters.length ? Math.round((doneCount / chapters.length) * 100) : 0;
-
-  // Per-paper progress bars
-  const paperNames = [...new Set(chapters.map(c => c.paper_title))];
-  const paperStats = paperNames.map(pn => {
-    const list = chapters.filter(c => c.paper_title === pn);
-    const done = list.filter(c => state.userNotes[c.id]?.is_completed).length;
-    const sec = list.reduce((a, c) => a + (state.userNotes[c.id]?.time_spent_sec || 0), 0);
-    return { paper: pn, done, total: list.length, pct: list.length ? Math.round((done / list.length) * 100) : 0, min: Math.round(sec / 60) };
-  });
-
-  // Time spent per subject
-  const subjectTimeData: Array<[string, number]> = [...new Set(chapters.map(c => c.subject))]
-    .map(s => {
-      const sec = chapters
-        .filter(c => c.subject === s)
-        .reduce((a, c) => a + (state.userNotes[c.id]?.time_spent_sec || 0), 0);
-      return [s, Math.round(sec / 60)] as [string, number];
-    })
-    .filter(x => x[1] > 0)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 10);
-
-  // 30-day heatmap data
-  const heatmap30 = [...Array(30)].map((_, i) => {
-    const dk = new Date(Date.now() - (29 - i) * 864e5).toLocaleDateString('en-CA');
-    const mins = Math.round((state.studyDays[dk] || 0) / 60);
-    return { dk, mins };
-  });
-
-  // PYQ accuracy across all tests
-  const totalRight = state.tests.reduce((a, t) => a + (t.correct_count || 0), 0);
-  const totalWrong = state.tests.reduce((a, t) => a + (t.wrong_count || 0), 0);
-  const accuracyPct = totalRight + totalWrong > 0 ? Math.round((totalRight / (totalRight + totalWrong)) * 100) : 0;
 
   return (
     <div className="space-y-5 pb-12">
-      {/* Live KPI + Progress Overview Strip */}
+      {/* Header: engagement snapshot */}
       <section className="tc-surface rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <BarChart3 className="w-6 h-6 text-[#c96a08]" />
-            <h1 className="font-serif text-xl sm:text-2xl font-bold tc-ink">Study Analytics &amp; Time Tracking</h1>
+            <div>
+              <h1 className="font-serif text-xl sm:text-2xl font-bold tc-ink">Study Analytics</h1>
+              <p className="text-[11px] tc-muted">Engagement · Score · Progress — tracked from your SQLite activity</p>
+            </div>
           </div>
-          <span className="text-xs font-bold px-2.5 py-1 rounded-full tc-surface-alt border tc-border tc-soft">
-            {totalHrs}h {Math.floor(totalSec / 60) % 60}m total · {streak}d streak
+          <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${streak >= 3 ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300' : 'tc-surface-alt border tc-border tc-soft'}`}>
+            {streak}d streak
           </span>
         </div>
 
         <div className="grid sm:grid-cols-3 gap-3.5">
-          {/* Overall Syllabus Bar */}
           <div className="p-4 rounded-xl border tc-border tc-surface-alt space-y-2">
             <div className="flex justify-between text-xs font-bold">
               <span className="tc-muted uppercase tracking-wider text-[10px]">Syllabus Progress</span>
-              <span className="text-[#0b2545] dark:text-amber-300">{overallPct}%</span>
+              <span className="text-[#0b2545] dark:text-amber-300 font-bold">{overallPct}%</span>
             </div>
-            <div className="h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+            <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
               <div className="h-full rounded-full bg-gradient-to-r from-[#0b2545] to-[#1d4ed8] transition-all" style={{ width: `${overallPct}%` }} />
             </div>
-            <div className="text-[11px] tc-muted">{doneCount} of {chapters.length} chapters completed</div>
+            <div className="text-[11px] tc-muted">{doneCount} of {chapters.length} chapters</div>
           </div>
 
-          {/* Today's Time vs Goal Bar */}
           <div className="p-4 rounded-xl border tc-border tc-surface-alt space-y-2">
             <div className="flex justify-between text-xs font-bold">
-              <span className="tc-muted uppercase tracking-wider text-[10px]">Today's Study Time</span>
-              <span className="text-[#c96a08]">{todayMin}m / {profile.daily_goal_min}m</span>
+              <span className="tc-muted uppercase tracking-wider text-[10px]">Today vs Goal</span>
+              <span className="text-[#c96a08] font-bold">{todayMin}m / {profile.daily_goal_min}m</span>
             </div>
-            <div className="h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+            <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
               <div className="h-full rounded-full bg-gradient-to-r from-[#c96a08] to-amber-400 transition-all" style={{ width: `${dailyGoalPct}%` }} />
             </div>
-            <div className="text-[11px] tc-muted">{dailyGoalPct >= 100 ? 'Daily goal achieved! 🔥' : `${Math.max(0, profile.daily_goal_min - todayMin)}m remaining today`}</div>
+            <div className="text-[11px] tc-muted">{dailyGoalPct >= 100 ? 'Goal achieved today 🔥' : `${Math.max(0, profile.daily_goal_min - todayMin)}m left`}</div>
           </div>
 
-          {/* Test Accuracy Bar */}
           <div className="p-4 rounded-xl border tc-border tc-surface-alt space-y-2">
             <div className="flex justify-between text-xs font-bold">
               <span className="tc-muted uppercase tracking-wider text-[10px]">PYQ Accuracy</span>
-              <span className="text-emerald-700 dark:text-emerald-400">{accuracyPct}%</span>
+              <span className={`text-${accuracyPct >= 60 ? 'emerald' : 'red'}-700 dark:text-${accuracyPct >= 60 ? 'emerald' : 'red'}-400 font-bold`}>{accuracyPct}%</span>
             </div>
-            <div className="h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-              <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${accuracyPct}%` }} />
+            <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+              <div className="h-full rounded-full bg-${accuracyPct >= 60 ? 'emerald-500' : 'red-500'} transition-all" style={{ width: `${accuracyPct}%` }} />
             </div>
-            <div className="text-[11px] tc-muted">{totalRight} right · {totalWrong} wrong ({state.tests.length} tests)</div>
+            <div className="text-[11px] tc-muted">{totalRight} right · {totalWrong} wrong · {state.tests.length} tests</div>
           </div>
         </div>
       </section>
 
-      {/* One-Time Human-Realistic Exam Goal Setter */}
+      {/* Realistic Goal Setter */}
       <section className="tc-surface rounded-2xl p-5 sm:p-6 shadow-sm space-y-4 border-l-4 border-[#c96a08]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Target className="w-5 h-5 text-[#c96a08]" />
             <div>
               <h2 className="font-serif font-bold text-lg tc-ink leading-tight">
-                {savedGoal ? 'Your Exam Goal Plan' : 'One-Time Realistic Goal Setter'}
+                {savedGoal ? 'Your Exam Goal' : 'One-Time Realistic Goal Setter'}
               </h2>
-              <p className="text-[11px] tc-muted">Built-in 15% revision buffer + weekly rest days so your target stays sustainable.</p>
+              <p className="text-[11px] tc-muted">Working backward from your deadline with a 15% revision buffer + weekly rest days.</p>
             </div>
           </div>
           {savedGoal && !editingGoal && (
             <button type="button" onClick={() => setEditingGoal(true)} className="px-3 py-1 rounded-lg border tc-border text-xs font-semibold tc-soft hover:border-[#0b2545]">
-              Adjust Plan
+              Adjust Goal
             </button>
           )}
         </div>
@@ -225,24 +287,15 @@ export function AnalyticsView({
           <div className="space-y-3">
             <div className="grid sm:grid-cols-2 gap-3">
               <label className="block">
-                <span className="text-[11px] font-bold uppercase tc-muted">Target Exam Date / Deadline</span>
-                <input
-                  type="date"
-                  value={goalDate}
-                  onChange={e => setGoalDate(e.target.value)}
-                  className="mt-1 w-full px-3 py-2 text-xs rounded-xl border tc-border tc-surface-alt tc-ink"
-                />
+                <span className="text-[11px] font-bold uppercase tc-muted">Target Exam Date</span>
+                <input type="date" value={goalDate} onChange={e => setGoalDate(e.target.value)} className="mt-1 w-full px-3 py-2 text-xs rounded-xl border tc-border tc-surface-alt tc-ink" />
               </label>
               <label className="block">
                 <span className="text-[11px] font-bold uppercase tc-muted">Rest Days / Week</span>
-                <select
-                  value={restDays}
-                  onChange={e => setRestDays(Number(e.target.value))}
-                  className="mt-1 w-full px-3 py-2 text-xs rounded-xl border tc-border tc-surface-alt tc-ink"
-                >
+                <select value={restDays} onChange={e => setRestDays(Number(e.target.value))} className="mt-1 w-full px-3 py-2 text-xs rounded-xl border tc-border tc-surface-alt tc-ink">
                   <option value={0}>0 days (intensive)</option>
                   <option value={1}>1 day / week (recommended)</option>
-                  <option value={2}>2 days / week (working professional)</option>
+                  <option value={2}>2 days / week</option>
                 </select>
               </label>
             </div>
@@ -262,13 +315,9 @@ export function AnalyticsView({
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={handleSaveGoal} className="px-4 py-2 rounded-xl bg-[#0b2545] text-white text-xs font-bold inline-flex items-center gap-1.5">
-                <Save className="w-3.5 h-3.5" /> Lock Realistic Goal
+                <Save className="w-3.5 h-3.5" /> Lock Goal
               </button>
-              {savedGoal && (
-                <button type="button" onClick={() => setEditingGoal(false)} className="px-3 py-2 rounded-xl border tc-border text-xs font-semibold tc-muted">
-                  Cancel
-                </button>
-              )}
+              {savedGoal && <button type="button" onClick={() => setEditingGoal(false)} className="px-3 py-2 rounded-xl border tc-border text-xs font-semibold tc-muted">Cancel</button>}
               {goalMsg && <span className="text-xs font-semibold text-emerald-600">{goalMsg}</span>}
             </div>
           </div>
@@ -277,17 +326,14 @@ export function AnalyticsView({
             <div className="p-3 rounded-xl tc-surface-alt border tc-border">
               <div className="text-[10px] font-bold uppercase tc-muted">Articles Read</div>
               <div className="text-lg font-extrabold tc-ink mt-0.5">{doneCount} / {chapters.length}</div>
-              <div className="text-[10px] text-[#c96a08] font-semibold">Target: {savedGoal.daily_articles}/day</div>
             </div>
             <div className="p-3 rounded-xl tc-surface-alt border tc-border">
               <div className="text-[10px] font-bold uppercase tc-muted">PYQs Attempted</div>
-              <div className="text-lg font-extrabold tc-ink mt-0.5">{pyqsAttempted}</div>
-              <div className="text-[10px] text-[#c96a08] font-semibold">Target: {savedGoal.daily_pyqs}/day</div>
+              <div className="text-lg font-extrabold tc-ink mt-0.5">{totalRight + totalWrong}</div>
             </div>
             <div className="p-3 rounded-xl tc-surface-alt border tc-border">
               <div className="text-[10px] font-bold uppercase tc-muted">Tests Submitted</div>
               <div className="text-lg font-extrabold tc-ink mt-0.5">{state.tests.length}</div>
-              <div className="text-[10px] text-emerald-600 font-semibold">{streak}d streak active</div>
             </div>
             <div className="p-3 rounded-xl tc-surface-alt border tc-border">
               <div className="text-[10px] font-bold uppercase tc-muted">Exam Deadline</div>
@@ -298,118 +344,78 @@ export function AnalyticsView({
         ) : null}
       </section>
 
-      <section className="tc-surface rounded-2xl p-5 sm:p-6 shadow-sm space-y-6">
-        {/* Per-Paper Progress Bars with Time Tracked */}
-        <div>
-          <h3 className="text-xs font-extrabold uppercase tracking-wider tc-muted mb-3">Paper-Wise Mastery &amp; Time Tracked</h3>
-          <div className="grid sm:grid-cols-2 gap-3">
-            {paperStats.map(ps => (
-              <div key={ps.paper} className="p-3 rounded-xl tc-surface-alt border tc-border space-y-1.5">
-                <div className="flex justify-between text-xs font-bold">
-                  <span className="tc-ink">{ps.paper}</span>
-                  <span className="text-[#c96a08]">{ps.pct}% · {ps.min}m</span>
-                </div>
-                <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-                  <div className="h-full rounded-full bg-[#0b2545] dark:bg-amber-400 transition-all" style={{ width: `${ps.pct}%` }} />
-                </div>
-                <div className="text-[10.5px] tc-muted">{ps.done} / {ps.total} chapters done</div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* 30-Day Consistency Heatmap */}
-        <div>
-          <div className="flex items-center justify-between mb-2">
-            <h3 className="text-xs font-extrabold uppercase tracking-wider tc-muted">30-Day Study Streak Heatmap</h3>
-            <span className="text-[10px] tc-muted">Darker = More study minutes</span>
-          </div>
-          <div className="grid grid-cols-10 sm:grid-cols-[repeat(15,minmax(0,1fr))] gap-1.5">
-            {heatmap30.map(d => {
-              const cls =
-                d.mins === 0 ? 'bg-slate-200/70 dark:bg-slate-800'
-                  : d.mins < 20 ? 'bg-emerald-200 dark:bg-emerald-900'
-                  : d.mins < 60 ? 'bg-emerald-400 dark:bg-emerald-700'
-                  : d.mins < 120 ? 'bg-emerald-600 dark:bg-emerald-500'
-                  : 'bg-[#0b2545] dark:bg-amber-400';
-              return (
-                <div
-                  key={d.dk}
-                  title={`${d.dk}: ${d.mins} min`}
-                  className={`h-6 rounded-md ${cls} border border-black/5 transition`}
-                />
-              );
-            })}
-          </div>
-        </div>
-
-        <SvgBarChart title={`Active Study Minutes (Last 14 Days · Goal ${profile.daily_goal_min}m)`} data={days} unit="m" />
-        <SvgBarChart title="Subject Completion (%)" data={subProgress} unit="%" />
-        {subjectTimeData.length > 0 && (
-          <SvgBarChart title="Time Spent per Subject (Minutes)" data={subjectTimeData} unit="m" />
-        )}
-      </section>
-
-      {/* Digital Awards & Badges */}
-      <section className="tc-surface rounded-2xl p-6 shadow-sm space-y-4">
-        <div className="flex items-center justify-between">
+      {/* Score & Badges */}
+      <section className="tc-surface rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-serif font-bold text-lg tc-ink flex items-center gap-2">
-            <Award className="w-5 h-5 text-[#c96a08]" /> Digital Awards &amp; Badges
+            <Award className="w-5 h-5 text-[#c96a08]" /> Digital Badges
           </h2>
-          <span className="text-xs font-bold text-[#0b2545] dark:text-amber-300">
-            {badges.filter(b => b.earned).length} / {badges.length} unlocked
-          </span>
+          <span className="text-xs font-bold text-[#0b2545] dark:text-amber-300">{badges.filter(b => b.earned).length} / {badges.length} unlocked</span>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {badges.map(b => (
-            <div
-              key={b.label}
-              className={`p-3 rounded-xl border text-center transition ${
-                b.earned
-                  ? 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-400 shadow-sm'
-                  : 'tc-surface-alt tc-border opacity-55 grayscale'
-              }`}
-            >
-              <div className={`w-9 h-9 mx-auto rounded-full flex items-center justify-center mb-2 ${
-                b.earned ? 'bg-[#0b2545] text-amber-300' : 'bg-slate-200 dark:bg-slate-700 tc-muted'
-              }`}>
-                {b.kind === 'Time' ? <Flame className="w-4 h-4" /> : <Award className="w-4 h-4" />}
+            <div key={b.label} className={`p-3 rounded-xl border text-center transition ${b.earned ? 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-400 shadow-sm' : 'tc-surface-alt tc-border opacity-55 grayscale'}`}>
+              <div className={`w-9 h-9 mx-auto rounded-full flex items-center justify-center mb-2 ${b.earned ? 'bg-[#0b2545] text-amber-300' : 'bg-slate-200 dark:bg-slate-700 tc-muted'}`}>
+                <Flame className="w-4 h-4" />
               </div>
               <div className="text-xs font-bold tc-ink">{b.label}</div>
               <div className="text-[10px] tc-muted mt-0.5">{b.sub}</div>
             </div>
           ))}
         </div>
-      </section>
-
-      <section className="tc-surface rounded-2xl p-6 shadow-sm">
-        <h2 className="font-serif font-bold text-lg tc-ink mb-3">Submitted Test History ({state.tests.length})</h2>
-        {state.tests.length === 0 ? (
-          <p className="text-sm tc-muted">No mock tests recorded yet. Launch a Prelims drill from Tests &amp; PYQs.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs sm:text-sm border-collapse">
-              <thead>
-                <tr className="bg-[#0b2545] text-white">
-                  <th className="p-2.5 text-left">Test</th>
-                  <th className="p-2.5 text-right">Right</th>
-                  <th className="p-2.5 text-right">Wrong</th>
-                  <th className="p-2.5 text-right">Score</th>
-                </tr>
-              </thead>
-              <tbody>
-                {state.tests.slice(0, 15).map(t => (
-                  <tr key={t.id} className="border-b tc-border">
-                    <td className="p-2.5 font-semibold tc-ink">{t.test_name}</td>
-                    <td className="p-2.5 text-right text-emerald-700 font-bold">{t.correct_count}</td>
-                    <td className="p-2.5 text-right text-red-600 font-bold">{t.wrong_count}</td>
-                    <td className="p-2.5 text-right font-bold tc-ink">{t.score}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        {state.tests.length > 0 && (
+          <div className="mt-4 p-4 rounded-xl tc-surface-alt border tc-border">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-bold uppercase tc-muted">Best Test Score</span>
+              <span className="text-lg font-extrabold tc-ink">{bestScore.max_score > 0 ? `${Math.round((bestScore.score / bestScore.max_score) * 100)}%` : '—'}</span>
+            </div>
+            <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+              <div className="h-full rounded-full bg-[#0b2545]" style={{ width: `${bestScore.max_score > 0 ? Math.round((bestScore.score / bestScore.max_score) * 100) : 0}%` }} />
+            </div>
+            <div className="text-[10px] tc-muted">{bestScore.test_name} · {testsPassed}/{state.tests.length} passed (≥40%)</div>
           </div>
         )}
+      </section>
+
+      {/* Paper-wise progress */}
+      <section className="tc-surface rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+        <h3 className="text-xs font-extrabold uppercase tracking-wider tc-muted mb-3">Paper-Wise Mastery</h3>
+        <div className="grid sm:grid-cols-2 gap-3">
+          {paperStats.map(ps => (
+            <div key={ps.paper} className="p-3 rounded-xl tc-surface-alt border tc-border space-y-1.5">
+              <div className="flex justify-between text-xs font-bold">
+                <span className="tc-ink">{ps.paper}</span>
+                <span className="text-[#c96a08]">{ps.pct}% · {ps.min}m</span>
+              </div>
+              <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                <div className="h-full rounded-full bg-[#0b2545] dark:bg-amber-400 transition-all" style={{ width: `${ps.pct}%` }} />
+              </div>
+              <div className="text-[10.5px] tc-muted">{ps.done} / {ps.total} chapters done</div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Engagement trends */}
+      <section className="tc-surface rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-xs font-extrabold uppercase tracking-wider tc-muted">Activity Trend (Last 14 Days)</h3>
+          <span className="text-[10px] tc-muted">{totalHrs}h {Math.floor(totalSec / 60) % 60}m total tracked</span>
+        </div>
+        <ActivityLineChart data={days} />
+        <div className="grid grid-cols-10 sm:grid-cols-[repeat(15,minmax(0,1fr))] gap-1.5 mt-4">
+          {heatmap30.map(d => {
+            const cls =
+              d.mins === 0 ? 'bg-slate-200/70 dark:bg-slate-800'
+                : d.mins < 20 ? 'bg-emerald-200 dark:bg-emerald-900'
+                : d.mins < 60 ? 'bg-emerald-400 dark:bg-emerald-700'
+                : d.mins < 120 ? 'bg-emerald-600 dark:bg-emerald-500'
+                : 'bg-[#0b2545] dark:bg-amber-400';
+            return (
+              <div key={d.dk} title={`${d.dk}: ${d.mins} min`} className={`h-5 rounded-md ${cls} border border-black/5`} />
+            );
+          })}
+        </div>
       </section>
     </div>
   );
@@ -437,7 +443,10 @@ export function BookmarksView({
             {saved.map(c => (
               <button key={c.id} type="button" onClick={() => onSelectChapter(c.id)} className="p-3.5 rounded-xl border tc-border tc-surface-alt hover:border-[#0b2545] text-left">
                 <div className="text-[10px] font-bold uppercase text-[#c96a08]">{c.paper_title} · {c.subject}</div>
-                <div className="font-serif font-bold text-sm tc-ink mt-0.5">{c.title}</div>
+                <div className="font-serif font-bold text-sm tc-ink mt-0.5 flex items-center gap-1.5">
+                  {c.title}
+                  <VerifiedIcon verified={!!c.is_verified} size="sm" />
+                </div>
               </button>
             ))}
           </div>
@@ -452,8 +461,9 @@ export function BookmarksView({
           <div className="space-y-3">
             {noted.map(c => (
               <div key={c.id} className="p-4 rounded-xl border tc-border tc-surface-alt">
-                <button type="button" onClick={() => onSelectChapter(c.id)} className="font-serif font-bold text-sm text-[#0b2545] dark:text-amber-300 hover:underline">
+                <button type="button" onClick={() => onSelectChapter(c.id)} className="font-serif font-bold text-sm text-[#0b2545] dark:text-amber-300 hover:underline flex items-center gap-1.5">
                   {c.title}
+                  <VerifiedIcon verified={!!c.is_verified} size="sm" />
                 </button>
                 <p className="text-xs tc-soft whitespace-pre-wrap mt-1.5">{state.userNotes[c.id].note_text}</p>
               </div>
@@ -839,16 +849,17 @@ export function AISettingsView({ aiConfig, onSave }: { aiConfig: AIConfig; onSav
    ADMIN CURRICULUM MANAGER (Advanced: Delete AI Articles, Audit Verification, Users, AI Budget, Payments)
    ============================================================ */
 export function AdminCurriculumView({
-  exam, papers, chapters, profile, onRefresh, onSelectChapter
+  exam, papers, chapters, profile, isAdmin = true, onRefresh, onSelectChapter
 }: {
   exam: Exam;
   papers: Paper[];
   chapters: ChapterMeta[];
   profile: Profile;
+  isAdmin?: boolean;
   onRefresh: () => Promise<void>;
   onSelectChapter: (id: string) => void;
 }) {
-  const [tab, setTab] = useState<'curriculum' | 'users' | 'referrals' | 'ai-budget' | 'payments' | 'analytics' | 'goals'>('curriculum');
+  const [tab, setTab] = useState<'curriculum' | 'users' | 'referrals' | 'ai-budget' | 'payments' | 'analytics' | 'goals' | 'flags'>('curriculum');
   const [referrals, setReferrals] = useState<ReferralCode[]>([]);
   const [refCodeDraft, setRefCodeDraft] = useState('');
   const [refDaysDraft, setRefDaysDraft] = useState(7);
@@ -897,12 +908,12 @@ export function AdminCurriculumView({
     try { localStorage.setItem('tc_admin_dev_goals_v1', JSON.stringify(next)); } catch {}
   };
   const [users, setUsers] = useState<Array<{
-    id: string; name: string; email?: string; role: 'admin' | 'learner'; avatar_color: string;
+    id: string; name: string; email?: string; role: 'admin' | 'contributor' | 'learner'; avatar_color: string; is_primary?: number;
     daily_goal_min: number; exam_id: string; xp: number; is_suspended?: number;
     completed_chapters: number; total_sec: number; tests_taken: number; paid_inr?: number;
   }>>([]);
   const [newUserName, setNewUserName] = useState('');
-  const [newUserRole, setNewUserRole] = useState<'learner' | 'admin'>('learner');
+  const [newUserRole, setNewUserRole] = useState<'learner' | 'contributor' | 'admin'>('learner');
   const [userMsg, setUserMsg] = useState('');
 
   const [title, setTitle] = useState('');
@@ -933,6 +944,27 @@ export function AdminCurriculumView({
     setReferrals(res.referrals || []);
   };
 
+  const [features, setFeatures] = useState<Record<string, boolean>>({});
+  const [featureDefs, setFeatureDefs] = useState<FeatureFlagDefinition[]>([]);
+  const [featureMsg, setFeatureMsg] = useState('');
+
+  const loadFeatures = async () => {
+    const res = await api.getFeatureFlags();
+    setFeatures(res.features || {});
+    setFeatureDefs(res.definitions || []);
+  };
+
+  const toggleFeature = async (key: string, enabled: boolean) => {
+    try {
+      const res = await api.setFeatureFlags({ [key]: enabled } as Partial<FeatureFlags>);
+      setFeatures(res.features || {});
+      setFeatureMsg(`${key} ${enabled ? 'enabled' : 'disabled'}`);
+      setTimeout(() => setFeatureMsg(''), 2500);
+    } catch (e: any) {
+      setFeatureMsg(e.message || 'Could not update feature flag.');
+    }
+  };
+
   const filteredChapters = useMemo(() => {
     const q = chQuery.trim().toLowerCase();
     return chapters
@@ -960,14 +992,26 @@ export function AdminCurriculumView({
     await loadUsers();
   };
 
-  const toggleUserRole = async (u: { id: string; role: 'admin' | 'learner' }) => {
-    await api.updateProfile(u.id, { role: u.role === 'admin' ? 'learner' : 'admin' });
-    await loadUsers();
+  const toggleUserRole = async (u: { id: string; role: 'admin' | 'contributor' | 'learner'; is_primary?: number }) => {
+    if (u.is_primary) return setUserMsg('The primary administrator cannot be changed.');
+    const next = u.role === 'admin' ? 'contributor' : u.role === 'contributor' ? 'learner' : 'admin';
+    try {
+      await api.updateProfile(u.id, { role: next });
+      setUserMsg('');
+      await loadUsers();
+    } catch (e: any) {
+      setUserMsg(e.message || 'Could not change role.');
+    }
   };
 
   const toggleSuspend = async (u: { id: string; is_suspended?: number }) => {
-    await api.adminSuspendUser(u.id, !u.is_suspended);
-    await loadUsers();
+    try {
+      await api.adminSuspendUser(u.id, !u.is_suspended);
+      setUserMsg('');
+      await loadUsers();
+    } catch (e: any) {
+      setUserMsg(e.message || 'Could not change suspension.');
+    }
   };
 
   const deleteUser = async (u: { id: string; name: string }) => {
@@ -1054,6 +1098,11 @@ export function AdminCurriculumView({
           <button type="button" onClick={() => { setTab('users'); loadUsers(); }} className={`px-3 py-1.5 rounded-lg ${tab === 'users' ? 'bg-[#0b2545] text-white' : 'tc-muted'}`}>
             Users &amp; Access
           </button>
+          {isAdmin && (
+            <button type="button" onClick={() => { setTab('flags'); loadFeatures(); }} className={`px-3 py-1.5 rounded-lg ${tab === 'flags' ? 'bg-[#0b2545] text-white' : 'tc-muted'}`}>
+              Feature Flags
+            </button>
+          )}
           <button type="button" onClick={() => { setTab('referrals'); loadReferrals(); }} className={`px-3 py-1.5 rounded-lg ${tab === 'referrals' ? 'bg-[#0b2545] text-white' : 'tc-muted'}`}>
             Referrals
           </button>
@@ -1353,6 +1402,47 @@ export function AdminCurriculumView({
               ))}
             </div>
           </div>
+        ) : tab === 'flags' ? (
+          <div className="space-y-4">
+            <div className="p-4 rounded-xl border tc-border tc-surface-alt space-y-3">
+              <h2 className="text-xs font-extrabold uppercase tracking-wider tc-muted flex items-center gap-2">
+                <Settings className="w-3.5 h-3.5 text-[#c96a08]" /> Feature Flags
+              </h2>
+              <p className="text-[10px] tc-muted leading-relaxed">
+                Admin-only toggles that gate platform features backend-wide. Disabled features return 403 from the API regardless of client state.
+              </p>
+              {featureMsg && <div className="text-[11px] font-semibold text-emerald-700">{featureMsg}</div>}
+            </div>
+            <div className="grid sm:grid-cols-2 gap-2">
+              {featureDefs.map(def => {
+                const on = features[def.key] !== false;
+                return (
+                  <div key={def.key} className="p-4 rounded-xl border tc-border tc-surface flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <div className="flex-1 min-w-0">
+                      <div className="text-xs font-semibold tc-ink">{def.label}</div>
+                      <div className="text-[10px] tc-muted mt-0.5 leading-relaxed">{def.description}</div>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={on}
+                      onClick={() => toggleFeature(def.key, !on)}
+                      className="relative inline-flex items-center cursor-pointer select-none w-10 h-5.5 rounded-full border tc-border transition duration-200 focus:outline-none"
+                      style={{ height: 22 }}
+                    >
+                      <span className={`absolute top-[1px] left-[1px] w-4 h-4 rounded-full bg-slate-300 ring-0 transition-transform ${on ? 'translate-x-5 bg-emerald-600 ring-2 ring-emerald-600' : 'translate-x-0 bg-slate-300'}`} />
+                    </button>
+                  </div>
+                );
+              })}
+              {featureDefs.length === 0 && (
+                <div className="p-4 text-xs tc-muted text-center">No feature flags configured.</div>
+              )}
+            </div>
+            <div className="p-4 rounded-xl border tc-border tc-surface-alt text-[10px] tc-muted">
+              Flags are stored in the local SQLite `feature_flags` table. Toggling <strong>ai</strong> gates AI chat/eval/study-plan/article endpoints; <strong>pdf_print</strong> gates A4 booklet export; <strong>banners</strong> gates trial/download banners; <strong>other</strong> gates study-plan/settings extras.
+            </div>
+          </div>
         ) : tab === 'users' ? (
           <div className="space-y-4">
             <form onSubmit={addUser} className="flex flex-wrap gap-2 p-4 rounded-xl border tc-border tc-surface-alt">
@@ -1362,9 +1452,10 @@ export function AdminCurriculumView({
                 placeholder="New user name…"
                 className="flex-1 min-w-[160px] px-3 py-2 text-xs rounded-lg border tc-border tc-surface tc-ink"
               />
-              <select value={newUserRole} onChange={e => setNewUserRole(e.target.value as 'learner' | 'admin')} className="px-3 py-2 text-xs rounded-lg border tc-border tc-surface tc-ink">
+              <select value={newUserRole} onChange={e => setNewUserRole(e.target.value as 'learner' | 'contributor' | 'admin')} className="px-3 py-2 text-xs rounded-lg border tc-border tc-surface tc-ink">
                 <option value="learner">Learner</option>
                 <option value="admin">Admin</option>
+                <option value="contributor">Contributor</option>
               </select>
               <button type="submit" className="px-4 py-2 rounded-lg bg-[#0b2545] text-white text-xs font-bold inline-flex items-center gap-1">
                 <Plus className="w-3.5 h-3.5" /> Add User
@@ -1387,11 +1478,11 @@ export function AdminCurriculumView({
                   {users.map(u => (
                     <tr key={u.id} className={`tc-surface ${u.is_suspended ? 'opacity-60' : ''}`}>
                       <td className="p-2.5">
-                        <div className="font-semibold tc-ink">{u.name} {u.is_suspended ? <span className="text-red-500 text-[10px]">(Suspended)</span> : null}</div>
+                        <div className="font-semibold tc-ink">{u.name} {u.is_suspended ? <span className="text-red-500 text-[10px]">(Suspended)</span> : null}{u.is_primary ? <span className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-900/40 text-[10px] font-bold text-amber-800 dark:text-amber-300">Primary Admin</span> : null}</div>
                         {u.email && <div className="text-[10px] tc-muted">{u.email}</div>}
                       </td>
                       <td className="p-2.5">
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${u.role === 'admin' ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 dark:bg-slate-700 tc-soft'}`}>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${u.role === 'admin' ? 'bg-amber-100 text-amber-800' : u.role === 'contributor' ? 'bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 border border-amber-200' : 'bg-slate-200 dark:bg-slate-700 tc-soft'}`}>
                           {u.role}
                         </span>
                       </td>
@@ -1399,9 +1490,11 @@ export function AdminCurriculumView({
                       <td className="p-2.5 text-right tc-soft">{u.completed_chapters}</td>
                       <td className="p-2.5 text-right tc-soft">{Math.round(u.total_sec / 60)}m</td>
                       <td className="p-2.5 text-right space-x-1 whitespace-nowrap">
-                        <button type="button" onClick={() => toggleUserRole(u)} className="px-2 py-1 rounded border tc-border text-[10px] font-semibold hover:border-[#0b2545]">
-                          {u.role === 'admin' ? 'Learner' : 'Admin'}
-                        </button>
+                        {u.is_primary ? null : (
+                          <button type="button" onClick={() => toggleUserRole(u)} className="px-2 py-1 rounded border tc-border text-[10px] font-semibold hover:border-[#0b2545]">
+                            {u.role === 'admin' ? 'Contributor' : u.role === 'contributor' ? 'Learner' : 'Admin'}
+                          </button>
+                        )}
                         <button type="button" onClick={() => toggleSuspend(u)} className="px-2 py-1 rounded border border-amber-400 text-amber-700 dark:text-amber-300 text-[10px] font-semibold">
                           {u.is_suspended ? 'Activate' : 'Suspend'}
                         </button>
@@ -1503,6 +1596,7 @@ export function AdminCurriculumView({
                   >
                     <div className="font-semibold tc-ink truncate flex items-center gap-1.5">
                       <span>{c.title}</span>
+                      <VerifiedIcon verified={!!c.is_verified} size="sm" />
                       {c.id.includes(':custom:') && (
                         <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 text-[9px] font-bold uppercase shrink-0">
                           Custom / AI

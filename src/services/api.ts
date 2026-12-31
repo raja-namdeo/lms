@@ -1,6 +1,7 @@
 import type {
   AccessState, AIConfig, AtlasMap, AuthState, BookItem, Chapter, ChapterMeta, ContentBlock,
-  Exam, MainsPYQ, ModelAnswer, Paper, PaymentPlan, PaymentRecord, PrelimsPYQ, Profile, ProfileState, ReferralCode, SyllabusItem, UserHighlight, UserNote
+  Exam, FeatureFlagDefinition, FeatureFlags, MainsPYQ, ModelAnswer, Paper, PaymentPlan, PaymentRecord, PrelimsPYQ,
+  Profile, ProfileState, ReferralCode, SyllabusItem, UserHighlight, UserNote
 } from '../types';
 
 async function req<T>(url: string, options: RequestInit = {}): Promise<T> {
@@ -26,6 +27,8 @@ export interface BootstrapPayload {
   resourcesText: string;
   auth?: AuthState;
   access?: AccessState;
+  features: FeatureFlags;
+  featureDefinitions?: FeatureFlagDefinition[];
 }
 
 export interface ExamPayload {
@@ -40,7 +43,7 @@ export interface ExamPayload {
 export const api = {
   bootstrap: () => req<BootstrapPayload>('/api/bootstrap'),
 
-  createProfile: (payload: { name: string; role: 'admin' | 'learner'; exam_id?: string }) =>
+  createProfile: (payload: { name: string; role: 'admin' | 'contributor' | 'learner'; exam_id?: string }) =>
     req<{ profile: Profile; state: ProfileState }>('/api/profiles', {
       method: 'POST',
       body: JSON.stringify(payload)
@@ -267,6 +270,10 @@ export const api = {
     req<{ referral: ReferralCode }>('/api/admin/referrals', { method: 'POST', body: JSON.stringify(payload) }),
   adminDeleteReferral: (code: string) =>
     req<{ ok: boolean }>(`/api/admin/referrals/${encodeURIComponent(code)}`, { method: 'DELETE' }),
+  getFeatureFlags: () => req<{ features: FeatureFlags; definitions: FeatureFlagDefinition[] }>('/api/features'),
+  setFeatureFlags: (patch: Partial<FeatureFlags>) =>
+    req<{ features: FeatureFlags }>('/api/features', { method: 'PUT', body: JSON.stringify(patch) }),
+
   logout: () => req<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),
 
   // Admin-only human verification toggle
@@ -300,5 +307,18 @@ export const api = {
     req<{ markdown: string; provider: string }>('/api/ai/generate-article', {
       method: 'POST',
       body: JSON.stringify({ title, examTitle, unit })
+    }),
+  aiStudyPlan: (payload: {
+    examId: string;
+    targetDate?: string;
+    dailyHours?: number;
+    bookPreference?: string;
+    weakSubjects?: string;
+    strongSubjects?: string;
+    examPhase?: string;
+  }) =>
+    req<{ planMarkdown: string; provider: string }>('/api/ai/study-plan', {
+      method: 'POST',
+      body: JSON.stringify(payload)
     })
 };

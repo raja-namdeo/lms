@@ -203,7 +203,7 @@ export function HomeView({
       <section>
         <div className="flex items-center justify-between mb-3">
           <h2 className="font-serif text-lg font-bold tc-ink">{exam.title} Papers</h2>
-          <span className="text-xs tc-muted">Hybrid Chronological + Thematic Order</span>
+          <span className="text-xs tc-muted">Paper → Subject → Unit · Chronological</span>
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {papers.map(p => {

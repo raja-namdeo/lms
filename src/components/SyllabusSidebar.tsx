@@ -3,6 +3,7 @@ import {
   CheckCircle2, ChevronDown, ChevronRight, Filter, GraduationCap, Search, Star, X
 } from 'lucide-react';
 import type { ChapterMeta, Exam, Paper, ProfileState } from '../types';
+import { VerifiedIcon } from '../components/VerifiedIcon';
 
 interface Props {
   open: boolean;
@@ -277,6 +278,7 @@ export const SyllabusSidebar = React.memo(function SyllabusSidebar({
                                             </span>
                                             <span className="flex-1 break-words">
                                               {ch.title}
+                                              <VerifiedIcon verified={!!ch.is_verified} size="sm" />
                                               {ch.is_foundation ? (
                                                 <span className={`ml-1.5 inline-block px-1 py-0 rounded text-[9px] font-bold uppercase align-middle ${
                                                   isAct ? 'bg-amber-400/25 text-amber-200' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'

@@ -181,6 +181,12 @@ export function initSchema(db) {
       updated_at INTEGER DEFAULT 0
     );
 
+    CREATE TABLE IF NOT EXISTS feature_flags (
+      key TEXT PRIMARY KEY,
+      value_json TEXT NOT NULL DEFAULT '0',
+      updated_at INTEGER DEFAULT 0
+    );
+
     CREATE TABLE IF NOT EXISTS syllabus_items (
       id TEXT PRIMARY KEY,
       exam_id TEXT NOT NULL,
@@ -299,7 +305,41 @@ export function initSchema(db) {
       note TEXT DEFAULT '',
       created_at INTEGER DEFAULT 0
     );
+
+    CREATE TABLE IF NOT EXISTS online_users (
+      id TEXT PRIMARY KEY,
+      profile_id TEXT NOT NULL,
+      profile_name TEXT NOT NULL,
+      role TEXT NOT NULL DEFAULT 'learner',
+      last_seen INTEGER NOT NULL DEFAULT 0,
+      session_id TEXT NOT NULL DEFAULT '',
+      page_path TEXT DEFAULT '/'
+    );
+    CREATE INDEX IF NOT EXISTS idx_online_profile ON online_users(profile_id);
+    CREATE INDEX IF NOT EXISTS idx_online_last_seen ON online_users(last_seen);
   `);
+
+  // Presence is ephemeral and must not be blocked by a stale/missing profiles row
+  // (Turso/remote DBs sometimes enforce a stale FK). Recreate without the FK if present.
+  const onlineFks = db.prepare('PRAGMA foreign_key_list(online_users)').all();
+  if (onlineFks.length > 0) {
+    db.exec(`
+      CREATE TABLE online_users_migration (
+        id TEXT PRIMARY KEY,
+        profile_id TEXT NOT NULL,
+        profile_name TEXT NOT NULL,
+        role TEXT NOT NULL DEFAULT 'learner',
+        last_seen INTEGER NOT NULL DEFAULT 0,
+        session_id TEXT NOT NULL DEFAULT '',
+        page_path TEXT DEFAULT '/'
+      );
+      INSERT INTO online_users_migration SELECT id, profile_id, profile_name, role, last_seen, session_id, page_path FROM online_users;
+      DROP TABLE online_users;
+      ALTER TABLE online_users_migration RENAME TO online_users;
+      CREATE INDEX IF NOT EXISTS idx_online_profile ON online_users(profile_id);
+      CREATE INDEX IF NOT EXISTS idx_online_last_seen ON online_users(last_seen);
+    `);
+  }
 
   // Safe idempotent column migrations for existing toppercompass.db databases
   const addCol = (table, col, def) => {
@@ -312,4 +352,5 @@ export function initSchema(db) {
   addCol('profiles', 'is_suspended', 'INTEGER DEFAULT 0');
   addCol('profiles', 'trial_ends_at', 'INTEGER DEFAULT 0');
   addCol('profiles', 'referred_by', "TEXT DEFAULT ''");
+  addCol('profiles', 'first_seen_at', 'INTEGER DEFAULT 0');
 }

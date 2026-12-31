@@ -12,7 +12,7 @@ import { summarizeChapter } from '../services/aiService';
 import { PedagogicalBlock, TempleArchitectureDiagram } from '../components/PedagogicalBlocks';
 import { ChapterVideoModule, getAutoDiagramsForChapter } from '../components/VisualDiagrams';
 import { chaptersToMarkdown, downloadTextFile } from '../components/MarkdownExporter';
-import { VerifiedBadge } from '../components/VerifiedBadge';
+import { VerifiedIcon } from '../components/VerifiedIcon';
 
 interface Props {
   chapterId: string;
@@ -280,20 +280,11 @@ export function ChapterReaderView({
             ) : (
               <>
                 <div className="flex items-start justify-between gap-3">
-                  <h1 className="tc-chapter-title font-serif text-2xl sm:text-3xl lg:text-[2.1rem] font-bold tracking-tight tc-ink leading-tight">
-                    {chapter.title}
-                  </h1>
-                  <div className="shrink-0 mt-1" title={chapter.is_verified ? 'Human-Verified by Admin' : 'Human Verification'}>
-                    <VerifiedBadge
-                      verified={!!chapter.is_verified}
-                      verifiedBy={chapter.verified_by}
-                      isAdmin={isAdmin}
-                      onToggle={async () => {
-                        const next = !chapter.is_verified;
-                        const res = await api.toggleVerify(profile.id, 'chapter', chapter.id, next);
-                        setChapter(c => c ? { ...c, is_verified: res.is_verified, verified_by: res.verified_by } : c);
-                      }}
-                    />
+                  <div className="flex items-center gap-2">
+                    <h1 className="tc-chapter-title font-serif text-2xl sm:text-3xl lg:text-[2.1rem] font-bold tracking-tight tc-ink leading-tight">
+                      {chapter.title}
+                    </h1>
+                    <VerifiedIcon verified={!!chapter.is_verified} size="sm" />
                   </div>
                 </div>
                 {chapter.subtitle && (
