@@ -90,7 +90,7 @@ export interface Profile {
   name: string;
   email?: string;
   avatar_url?: string;
-  role: 'admin' | 'learner';
+  role: 'admin' | 'contributor' | 'learner';
   avatar_color: string;
   daily_goal_min: number;
   exam_id: string;
@@ -100,6 +100,7 @@ export interface Profile {
   is_suspended?: number;
   trial_ends_at?: number;
   referred_by?: string;
+  first_seen_at?: number;
   prefs: ProfilePrefs;
 }
 
@@ -114,8 +115,19 @@ export interface ReferralCode {
   created_at: number;
 }
 
+export type FeatureFlagKey = 'ai_chat' | 'ai_mains_eval' | 'ai_study_plan' | 'ai_article' | 'pdf_print' | 'pdf_markdown' | 'banners' | 'other' | 'analytics' | 'books' | 'maps' | 'study_plan';
+
+export interface FeatureFlagDefinition {
+  key: FeatureFlagKey;
+  label: string;
+  description: string;
+}
+
+export type FeatureFlags = Record<FeatureFlagKey, boolean>;
+
 export interface AccessState {
   isAdmin: boolean;
+  isContributor: boolean;
   trialActive: boolean;
   trialDaysLeft: number;
   trialEndsAt: number;

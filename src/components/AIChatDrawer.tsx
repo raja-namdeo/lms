@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { marked } from 'marked';
-import { Check, Copy, Map as MapIcon, Maximize2, Minimize2, Send, Trash2, X } from 'lucide-react';
+import { Bot, Check, Copy, Map as MapIcon, Maximize2, Minimize2, Send, Trash2, X } from 'lucide-react';
 import { api } from '../services/api';
 import { RECOMMENDED_MODELS } from '../services/aiService';
 import { BrandEmblem } from './BrandEmblem';
@@ -17,6 +17,7 @@ interface Props {
   onClose: () => void;
   chapterTitle: string;
   chapterContext: string;
+  aiEnabled?: boolean;
 }
 
 const CHAT_KEY = 'tc_ai_chat_history_v1';
@@ -78,7 +79,7 @@ function renderRichMessage(content: string) {
   });
 }
 
-export function AIChatDrawer({ open, onClose, chapterTitle, chapterContext }: Props) {
+export function AIChatDrawer({ open, onClose, chapterTitle, chapterContext, aiEnabled = true }: Props) {
   const [messages, setMessages] = useState<Msg[]>(() => {
     try {
       const saved = localStorage.getItem(CHAT_KEY);
@@ -113,9 +114,11 @@ export function AIChatDrawer({ open, onClose, chapterTitle, chapterContext }: Pr
 
   if (!open) return null;
 
+  const disabled = !aiEnabled;
+
   const send = async (text?: string) => {
     const q = (text ?? input).trim();
-    if (!q || busy) return;
+    if (disabled || !q || busy) return;
     const ts = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const next: Msg[] = [...messages, { role: 'user', content: q, ts }];
     setMessages(next);
@@ -184,21 +187,29 @@ export function AIChatDrawer({ open, onClose, chapterTitle, chapterContext }: Pr
       {/* Messages */}
       <div className="flex-1 overflow-y-auto tc-scroll p-3.5 sm:p-4 space-y-3 text-xs">
         {messages.length === 0 && (
-          <div className="h-full flex flex-col items-center justify-center text-center gap-3 px-4 py-8">
-            <BrandEmblem size={36} />
-            <div className="flex flex-wrap justify-center gap-1.5 max-w-sm">
-              {['5-bullet summary', 'Concept map', '3 Prelims traps', 'Mains structure'].map(p => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => send(p)}
-                  className="px-3 py-1.5 rounded-full border tc-border tc-surface-alt tc-soft hover:border-[#0A0A0A] dark:hover:border-amber-400 text-[11px] font-medium transition"
-                >
-                  {p}
-                </button>
-              ))}
+          disabled ? (
+            <div className="h-full flex flex-col items-center justify-center text-center gap-3 px-6 py-8">
+              <Bot className="w-8 h-8 text-[#c96a08]" />
+              <div className="font-bold tc-ink">AI Assistant is disabled</div>
+              <p className="text-[11px] tc-muted max-w-xs">The administrator has turned off AI chat for this account.</p>
             </div>
-          </div>
+          ) : (
+            <div className="h-full flex flex-col items-center justify-center text-center gap-3 px-4 py-8">
+              <BrandEmblem size={36} />
+              <div className="flex flex-wrap justify-center gap-1.5 max-w-sm">
+                {['5-bullet summary', 'Concept map', '3 Prelims traps', 'Mains structure'].map(p => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => send(p)}
+                    className="px-3 py-1.5 rounded-full border tc-border tc-surface-alt tc-soft hover:border-[#0A0A0A] dark:hover:border-amber-400 text-[11px] font-medium transition"
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )
         )}
 
         <div className={fullScreen ? 'max-w-3xl mx-auto space-y-3.5' : 'space-y-3'}>
@@ -245,8 +256,9 @@ export function AIChatDrawer({ open, onClose, chapterTitle, chapterContext }: Pr
           <input
             value={input}
             onChange={e => setInput(e.target.value)}
-            placeholder="Ask anything…"
-            className="w-full px-2.5 py-1.5 text-xs bg-transparent tc-ink outline-none placeholder:tc-muted"
+            disabled={disabled}
+            placeholder={disabled ? 'AI chat is disabled' : 'Ask anything…'}
+            className="w-full px-2.5 py-1.5 text-xs bg-transparent tc-ink outline-none placeholder:tc-muted disabled:opacity-50"
           />
           <div className="flex items-center justify-between gap-2 px-1">
             <select

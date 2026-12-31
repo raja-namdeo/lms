@@ -1,11 +1,12 @@
 import React, { startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Bell, Bot, CreditCard, Lock, Maximize2, Minimize2, PanelLeft, Search, Shield, Timer, X
+  Bell, Bot, CreditCard, Download, Lock, Maximize2, Minimize2, PanelLeft, Search, Shield, Timer, X
 } from 'lucide-react';
 import type {
   ActiveRoute, AIConfig, Chapter, ChapterMeta, Profile, ProfilePrefs, ProfileState, UserNote
 } from './types';
 import { api, type BootstrapPayload, type ExamPayload } from './services/api';
+import { VerifiedIcon } from './components/VerifiedIcon';
 import { BrandEmblem } from './components/BrandEmblem';
 import { SyllabusSidebar } from './components/SyllabusSidebar';
 import { ProfileDrawer } from './components/ProfileDrawer';
@@ -20,14 +21,26 @@ import { HomeView } from './views/HomeView';
 import { ChapterReaderView } from './views/ChapterReaderView';
 import { BookletExportView } from './views/BookletExportView';
 import { TestsView } from './views/TestsView';
-import { VideosView } from './views/VideosView';
+import { StudyPlanView } from './components/StudyPlanView';
 import {
   AdminCurriculumView, AISettingsView, AnalyticsView, BookmarksView,
-  BooksView, MapsAtlasView, PlanView, SettingsView, SyllabusView
+  BooksView, MapsAtlasView, SettingsView, SyllabusView
 } from './views/ToolsViews';
 
+function FeatureLocked({ title, text }: { title: string; text: string }) {
+  return (
+    <div className="tc-surface rounded-2xl p-8 text-center space-y-3 border tc-border shadow-sm my-6">
+      <div className="w-12 h-12 mx-auto rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center">
+        <Lock className="w-6 h-6" />
+      </div>
+      <h2 className="font-serif text-xl font-bold tc-ink">{title}</h2>
+      <p className="text-xs sm:text-sm tc-muted max-w-md mx-auto">{text}</p>
+    </div>
+  );
+}
+
 const VALID_ROUTES = new Set<string>([
-  'home', 'tests', 'analytics', 'bookmarks', 'syllabus', 'books', 'maps', 'videos', 'booklet', 'plan', 'ai', 'admin', 'settings'
+  'home', 'tests', 'analytics', 'bookmarks', 'syllabus', 'books', 'maps', 'booklet', 'plan', 'ai', 'admin', 'settings'
 ]);
 
 function parseUrlRoute(): { route: ActiveRoute | 'notfound'; chapterId: string } {
@@ -51,6 +64,22 @@ export function App() {
   const [bookletPreselect, setBookletPreselect] = useState<string | undefined>(undefined);
   const [leftOpen, setLeftOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 1024 : true));
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [previewRole, setPreviewRole] = useState<'admin' | 'learner' | null>(() => {
+    try { return localStorage.getItem('tc_preview_role') === 'learner' ? 'learner' : null; } catch { return null; }
+  });
+
+  // Persist the admin learner-preview across refreshes (Back to Admin clears it).
+  useEffect(() => {
+    try {
+      if (previewRole) localStorage.setItem('tc_preview_role', previewRole);
+      else localStorage.removeItem('tc_preview_role');
+    } catch {}
+  }, [previewRole]);
+
+  // Non-admin accounts must never inherit an admin preview from a previous tab/session.
+  useEffect(() => {
+    if (boot?.activeProfile && boot.activeProfile.role !== 'admin' && previewRole) setPreviewRole(null);
+  }, [boot?.activeProfile?.role, previewRole]);
   const [focusMode, setFocusMode] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQ, setSearchQ] = useState('');
@@ -63,6 +92,19 @@ export function App() {
   const [pomoOpen, setPomoOpen] = useState(false);
   const [dueReminder, setDueReminder] = useState<{ id: string; text: string; time: string } | null>(null);
   const [firedRemIds, setFiredRemIds] = useState<string[]>([]);
+
+  // IAM Online Users Presence
+  const [onlineUsers, setOnlineUsers] = useState<Array<{ profile_id: string; profile_name: string; role: string; last_seen: number; page_path: string }>>([]);
+
+  // 7-Day Free Trial countdown
+  const trialDaysLeft = boot?.access?.trialDaysLeft || 0;
+  const trialActive = boot?.access?.trialActive || false;
+  const [trialBannerShown, setTrialBannerShown] = useState(false);
+
+  // App download banner: show once after 7 days, fixed space
+  const [downloadBannerDismissed, setDownloadBannerDismissed] = useState(() => {
+    try { return localStorage.getItem('tc_app_download_dismissed') === '1'; } catch { return false; }
+  });
 
   // Global Reminder Pop-Up Checker (runs every 20s)
   useEffect(() => {
@@ -249,6 +291,34 @@ export function App() {
     };
   }, [boot?.activeProfile?.id]);
 
+  // IAM presence heartbeat + online users poll
+  useEffect(() => {
+    if (!boot?.activeProfile) return;
+    const sessionId = (() => {
+      try { return localStorage.getItem('tc_session_id_v1') || ''; } catch { return ''; }
+    })() || crypto.randomUUID();
+    try { localStorage.setItem('tc_session_id_v1', sessionId); } catch {}
+
+    const pid = boot.activeProfile.id;
+    const beat = async () => {
+      try {
+        await fetch('/api/presence/heartbeat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ profileId: pid, sessionId, pagePath: window.location.pathname })
+        });
+        const r = await fetch('/api/presence/online');
+        if (r.ok) {
+          const j = await r.json();
+          setOnlineUsers(j.online || []);
+        }
+      } catch {}
+    };
+    beat();
+    const t = setInterval(beat, 30000);
+    return () => clearInterval(t);
+  }, [boot?.activeProfile]);
+
   const handleSelectExam = useCallback(async (examId: string) => {
     startTransition(() => {
       setActiveExamId(examId);
@@ -314,28 +384,29 @@ export function App() {
     await api.updateProfile(boot.activeProfile.id, { prefs: nextPrefs });
   };
 
-  const handleSwitchProfile = async (profileId: string) => {
-    const res = await api.switchProfile(profileId);
+  const handleSwitchProfile = async (profileId: string, switchCode?: string) => {
+    setPreviewRole(null);
+    const res = await api.switchProfile(profileId, switchCode);
     setBoot(b => b ? { ...b, activeProfile: res.activeProfile, state: res.state } : b);
     if (res.activeProfile.exam_id !== activeExamId) {
       await handleSelectExam(res.activeProfile.exam_id);
     }
   };
 
-  const handleCreateProfile = async (name: string, role: 'learner' | 'admin') => {
+  const handleImpersonate = async (profileId: string): Promise<string> => {
+    const res = await api.impersonate(profileId);
+    return res.code;
+  };
+
+  const handleCreateProfile = async (name: string, role: 'learner' | 'contributor') => {
     const res = await api.createProfile({ name, role, exam_id: activeExamId });
     setBoot(b => b ? { ...b, profiles: [...b.profiles, res.profile], activeProfile: res.profile, state: res.state } : b);
   };
 
-  const handleToggleRole = async () => {
-    if (!boot?.activeProfile) return;
-    const nextRole = boot.activeProfile.role === 'admin' ? 'learner' : 'admin';
-    const res = await api.updateProfile(boot.activeProfile.id, { role: nextRole });
-    setBoot(b => b ? {
-      ...b,
-      activeProfile: res.profile,
-      profiles: b.profiles.map(p => (p.id === res.profile.id ? res.profile : p))
-    } : b);
+  const handleToggleRole = () => {
+    if (!boot?.activeProfile || boot.activeProfile.role !== 'admin') return;
+    // Non-destructive preview: keeps the saved admin role so the admin can always return.
+    setPreviewRole(p => (p === 'learner' ? 'admin' : 'learner'));
   };
 
   const handleUpdateNote = async (patch: {
@@ -423,16 +494,31 @@ export function App() {
 
   if (!boot || !examData) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 tc-muted">
-        <BrandEmblem size={48} />
-        <div className="font-serif text-lg font-bold tc-ink">Toppercompass</div>
-        <div className="text-xs">Opening local SQLite curriculum database…</div>
+      <div className="min-h-screen flex flex-col items-center justify-center gap-6 tc-muted bg-[#0b2545]/5">
+        <div className="flex flex-col items-center gap-3">
+          <BrandEmblem size={44} className="animate-pulse" />
+          <div className="font-serif text-lg font-bold tc-ink">Toppercompass</div>
+          <div className="text-xs tc-soft">Loading local SQLite curriculum database…</div>
+          <div className="w-full max-w-sm mt-6">
+            <div className="h-2 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div className="h-full bg-gradient-to-r from-[#0b2545] to-[#c96a08]" />
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
 
   const activeExam = boot.exams.find(e => e.id === activeExamId) || boot.exams[0];
   const profile = boot.activeProfile;
+  const effectiveIsAdmin = Boolean(boot.access?.isAdmin) && previewRole !== 'learner';
+  const effectiveIsContributor = Boolean(boot.access?.isContributor) && previewRole !== 'learner';
+  const features = boot.features || ({} as Record<string, boolean>);
+  const featureOn = (key: string) => features[key] !== false;
+  const aiChatEnabled = featureOn('ai_chat');
+  const firstSeenAt = profile?.first_seen_at || 0;
+  const daysSinceFirstSeen = firstSeenAt ? Math.floor((Date.now() - firstSeenAt) / 864e5) : 0;
+  const showDownloadBanner = featureOn('banners') && !downloadBannerDismissed && daysSinceFirstSeen >= 7;
   const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
   if (boot.auth && !boot.auth.authenticated) {
@@ -506,6 +592,12 @@ export function App() {
               {mmss(sessionSec)}
             </span>
 
+            {/* Online Users (IAM presence) */}
+            <span className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full tc-surface-alt border tc-border text-[11px] font-mono tc-soft">
+              <span className="w-2 h-2 rounded-full bg-[#0b2545]" />
+              {onlineUsers.length} online
+            </span>
+
             {/* Custom Pomodoro Toggle Icon */}
             <button
               type="button"
@@ -533,8 +625,12 @@ export function App() {
             {/* Subtle Admin Shield Indicator (ONLY when logged in as Admin) */}
             {profile.role === 'admin' && (
               <span
-                title="Admin Mode active"
-                className="w-8 h-8 rounded-full bg-amber-100 dark:bg-amber-900/40 border border-amber-300 text-amber-800 dark:text-amber-300 inline-flex items-center justify-center"
+                title={effectiveIsAdmin ? 'Admin Mode active' : 'Learner preview (admin session)'}
+                className={`w-8 h-8 rounded-full border inline-flex items-center justify-center ${
+                  effectiveIsAdmin
+                    ? 'bg-amber-100 dark:bg-amber-900/40 border-amber-300 text-amber-800 dark:text-amber-300'
+                    : 'bg-slate-200 dark:bg-slate-700 border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300'
+                }`}
               >
                 <Shield className="w-3.5 h-3.5" />
               </span>
@@ -567,6 +663,30 @@ export function App() {
         </button>
       )}
 
+      {/* App Download Banner — shows once after 7 days, fixed space to avoid layout shift */}
+      {showDownloadBanner && (
+        <div className="tc-no-print mb-3 px-3 sm:px-6">
+          <div className="min-h-[96px] tc-surface border tc-border rounded-xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4">
+            <div className="flex items-center gap-3 sm:flex-1">
+              <div className="w-10 h-10 rounded-xl bg-[#0b2545]/10 border border-[#0b2545]/20 flex items-center justify-center shrink-0">
+                <Download className="w-5 h-5 text-[#c96a08]" />
+              </div>
+              <div>
+                <div className="font-serif font-bold text-sm tc-ink leading-tight">Download Toppercompass App</div>
+                <div className="text-[11px] tc-muted">Study offline · Prepare · Practice · Perform · One-tap install</div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => { setDownloadBannerDismissed(true); try { localStorage.setItem('tc_app_download_dismissed', '1'); } catch {} } }
+              className="shrink-0 px-4 py-2 rounded-xl bg-[#0b2545] hover:bg-[#133256] text-white text-xs font-bold"
+            >
+              Install Now
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* DUAL LAYOUT: LEFT STICKY SYLLABUS TREE + MAIN READING CONTENT */}
       <div className="flex flex-1 min-w-0">
         {!focusMode && (
@@ -588,11 +708,15 @@ export function App() {
         <main className="flex-1 min-w-0 px-3 sm:px-6 lg:px-8 py-5 sm:py-6">
           <div className={`mx-auto ${route === 'booklet' ? 'max-w-[1180px]' : prefs.width === 'wide' ? 'max-w-[1160px]' : 'max-w-[920px]'}`}>
             {/* 7-Day Free Trial / Role Access Status Banner (Learners only) */}
-            {boot.access && !boot.access.isAdmin && !boot.access.paidExams?.length && (
+            {featureOn('banners') && boot.access && !boot.access.isAdmin && !boot.access.paidExams?.length && (
               <div className="tc-no-print mb-4 px-4 py-2.5 rounded-xl border border-amber-300/80 dark:border-amber-700 bg-amber-50/90 dark:bg-amber-950/35 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="text-amber-900 dark:text-amber-200 font-medium">
-                  {boot.access.trialActive ? (
-                    <><strong>7-Day Free Trial:</strong> {boot.access.trialDaysLeft} day{boot.access.trialDaysLeft === 1 ? '' : 's'} left of full access to courses, PYQs &amp; AI evaluator.</>
+                  {trialActive ? (
+                    <>
+                      <strong>7-Day Free Trial:</strong> {trialDaysLeft} day{trialDaysLeft === 1 ? '' : 's'} left{' '}
+                      <span className="font-mono text-amber-800 dark:text-amber-300 ml-1">({Math.max(0, Math.floor((boot.access.trialEndsAt - Date.now()) / 36e5))}h {Math.max(0, Math.floor(((boot.access.trialEndsAt - Date.now()) % 36e5) / 6e4))}m remaining)</span>
+                      of full access to courses, PYQs &amp; AI evaluator.
+                    </>
                   ) : (
                     <><strong>Trial Ended:</strong> You are on limited preview access. Upgrade to unlock all courses, mocks &amp; PDF downloads.</>
                   )}
@@ -684,7 +808,7 @@ export function App() {
               <TestsView profile={profile} onSubmitted={loadBootstrap} />
             )}
 
-            {route === 'analytics' && (
+            {route === 'analytics' && (featureOn('other') && featureOn('analytics') ? (
               <AnalyticsView
                 chapters={examData.chapters}
                 state={boot.state}
@@ -695,13 +819,18 @@ export function App() {
                   await loadBootstrap();
                 }}
               />
-            )}
+            ) : (
+              <FeatureLocked
+                title="Extras are disabled"
+                text="The administrator has turned off the analytics and study-extras tools for your account."
+              />
+            ))}
 
             {route === 'bookmarks' && (
               <BookmarksView chapters={examData.chapters} state={boot.state} onSelectChapter={handleSelectChapter} />
             )}
 
-            {route === 'booklet' && (
+            {route === 'booklet' && (featureOn('pdf_print') ? (
               boot.access && !boot.access.isAdmin && !boot.access.trialActive && !(boot.access.paidExams || []).includes(activeExamId) ? (
                 <div className="tc-surface rounded-2xl p-8 text-center space-y-4 border tc-border shadow-sm my-6">
                   <div className="w-12 h-12 mx-auto rounded-full bg-amber-100 dark:bg-amber-900/40 text-[#c96a08] flex items-center justify-center">
@@ -721,56 +850,80 @@ export function App() {
                   chapters={examData.chapters}
                   atlasMaps={examData.maps}
                   preselectedChapterId={bookletPreselect}
+                  pdfMarkdownEnabled={featureOn('pdf_markdown')}
                 />
               )
-            )}
+            ) : (
+              <FeatureLocked
+                title="PDF printing is disabled"
+                text="The administrator has turned off PDF booklet printing for your account. Ask an administrator to re-enable PDF Booklet Print when needed."
+              />
+            ))}
 
             {route === 'syllabus' && (
               <SyllabusView items={examData.syllabus} ticks={boot.state.syllabusTicks} onToggle={handleToggleSyllabus} />
             )}
 
-            {route === 'books' && (
+            {route === 'books' && (featureOn('other') && featureOn('books') ? (
               <BooksView books={examData.books} ticks={boot.state.bookTicks} onToggle={handleToggleBook} />
-            )}
+            ) : (
+              <FeatureLocked
+                title="Books tracker is disabled"
+                text="The administrator has turned off the standard books tracker for your account."
+              />
+            ))}
 
-            {route === 'maps' && (
+            {route === 'maps' && (featureOn('other') && featureOn('maps') ? (
               <MapsAtlasView maps={examData.maps} />
-            )}
+            ) : (
+              <FeatureLocked
+                title="Atlas & maps are disabled"
+                text="The administrator has turned off interactive maps for your account."
+              />
+            ))}
 
-            {route === 'videos' && (
-              <VideosView />
-            )}
-
-            {route === 'plan' && (
-              <PlanView
-                planMarkdown={boot.planMarkdown}
-                resourcesText={boot.resourcesText}
+            {route === 'plan' && (featureOn('other') && featureOn('study_plan') ? (
+              <StudyPlanView
+                exam={activeExam}
+                exams={boot.exams}
+                profile={profile}
+                onNavigate={(r: string) => setRoute(r as any)}
                 onSavePlan={async val => {
                   await api.savePlan(val);
                   setBoot(b => b ? { ...b, planMarkdown: val } : b);
                 }}
               />
-            )}
+            ) : (
+              <FeatureLocked
+                title="Study plan extras are disabled"
+                text="The administrator has turned off the AI/extra study plan tools for your account."
+              />
+            ))}
 
             {route === 'ai' && (
               <AISettingsView aiConfig={boot.aiConfig} onSave={handleSaveAIConfig} />
             )}
 
-            {route === 'admin' && profile.role === 'admin' && (
+            {route === 'admin' && (effectiveIsAdmin || effectiveIsContributor) && (
               <AdminCurriculumView
                 exam={activeExam}
                 papers={examData.papers}
                 chapters={examData.chapters}
                 profile={profile}
+                isAdmin={effectiveIsAdmin}
                 onRefresh={refreshExam}
                 onSelectChapter={handleSelectChapter}
               />
             )}
-            {route === 'admin' && profile.role !== 'admin' && (
+            {route === 'admin' && !effectiveIsAdmin && !effectiveIsContributor && (
               <div className="tc-surface rounded-2xl p-8 text-center space-y-2 border tc-border my-6">
                 <Lock className="w-7 h-7 mx-auto text-[#c96a08]" />
                 <div className="font-serif font-bold text-lg tc-ink">Admin Access Only</div>
-                <p className="text-xs tc-muted">Only the primary admin (<code className="font-mono">cse.rajanamdeo@gmail.com</code>) or promoted admins can open this panel.</p>
+                <p className="text-xs tc-muted">
+                  {previewRole === 'learner'
+                    ? 'You are in learner preview. Switch back to Admin from the profile menu.'
+                    : 'Only administrators can open this panel. Ask the administrator for access.'}
+                </p>
               </div>
             )}
 
@@ -815,10 +968,14 @@ export function App() {
         onSelectExam={handleSelectExam}
         profiles={boot.profiles}
         activeProfile={profile}
+        previewRole={previewRole}
         onSwitchProfile={handleSwitchProfile}
+        onImpersonate={handleImpersonate}
         onCreateProfile={handleCreateProfile}
         onToggleRole={handleToggleRole}
-        onLogout={() => api.logout().then(loadBootstrap)}
+        canSwitchAll={profile.role === 'admin'}
+        canCreateContributor={effectiveIsAdmin}
+        onLogout={() => { setPreviewRole(null); api.logout().then(loadBootstrap); }}
         onOpenPricing={() => setPricingOpen(true)}
         prefs={prefs}
         onUpdatePrefs={handleUpdatePrefs}
@@ -845,6 +1002,7 @@ export function App() {
         onClose={() => setChatOpen(false)}
         chapterTitle={route === 'chapter' ? chatCtx.title : ''}
         chapterContext={route === 'chapter' ? chatCtx.context : ''}
+        aiEnabled={aiChatEnabled}
       />
 
       {/* CUSTOM POMODORO TIMER + SKIPPABLE BREAK REMINDERS */}
@@ -936,10 +1094,10 @@ export function App() {
                     className="w-full px-3.5 py-2.5 rounded-xl text-left hover:bg-[#0b2545]/8 dark:hover:bg-blue-900/30 border border-transparent hover:border-[#0b2545]/15 transition space-y-1"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <div className="font-serif font-bold text-sm tc-ink">{highlightSearchText(ch.title, searchQ)}</div>
-                      {ch.is_verified ? (
-                        <span className="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300 text-[9px] font-bold shrink-0">✓ Verified</span>
-                      ) : null}
+                      <div className="flex items-center gap-1.5 min-w-0">
+                      <div className="font-serif font-bold text-sm tc-ink truncate">{highlightSearchText(ch.title, searchQ)}</div>
+                      <VerifiedIcon verified={!!ch.is_verified} size="sm" />
+                    </div>
                     </div>
                     <div className="text-[11px] text-[#c96a08] font-medium">
                       {ch.paper_title} · {ch.subject}{ch.unit ? ` · ${ch.unit}` : ''}
