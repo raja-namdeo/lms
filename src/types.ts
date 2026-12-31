@@ -115,7 +115,7 @@ export interface ReferralCode {
   created_at: number;
 }
 
-export type FeatureFlagKey = 'ai' | 'pdf_print' | 'banners' | 'other';
+export type FeatureFlagKey = 'ai_chat' | 'ai_mains_eval' | 'ai_study_plan' | 'ai_article' | 'pdf_print' | 'banners' | 'other';
 
 export interface FeatureFlagDefinition {
   key: FeatureFlagKey;

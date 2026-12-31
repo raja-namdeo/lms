@@ -913,7 +913,7 @@ export function AdminCurriculumView({
     completed_chapters: number; total_sec: number; tests_taken: number; paid_inr?: number;
   }>>([]);
   const [newUserName, setNewUserName] = useState('');
-  const [newUserRole, setNewUserRole] = useState<'learner' | 'contributor' | 'admin'>('learner');
+  const [newUserRole, setNewUserRole] = useState<'learner' | 'contributor'>('learner');
   const [userMsg, setUserMsg] = useState('');
 
   const [title, setTitle] = useState('');
@@ -994,7 +994,7 @@ export function AdminCurriculumView({
 
   const toggleUserRole = async (u: { id: string; role: 'admin' | 'contributor' | 'learner'; is_primary?: number }) => {
     if (u.is_primary) return setUserMsg('The primary administrator cannot be changed.');
-    const next = u.role === 'admin' ? 'contributor' : u.role === 'contributor' ? 'learner' : 'admin';
+    const next = u.role === 'contributor' ? 'learner' : 'contributor';
     try {
       await api.updateProfile(u.id, { role: next });
       setUserMsg('');
@@ -1440,7 +1440,7 @@ export function AdminCurriculumView({
               )}
             </div>
             <div className="p-4 rounded-xl border tc-border tc-surface-alt text-[10px] tc-muted">
-              Flags are stored in the local SQLite `feature_flags` table. Toggling <strong>ai</strong> gates AI chat/eval/study-plan/article endpoints; <strong>pdf_print</strong> gates A4 booklet export; <strong>banners</strong> gates trial/download banners; <strong>other</strong> gates study-plan/settings extras.
+              Flags are stored in the `feature_flags` table. AI sub-flags are individual: <strong>ai_chat</strong> (chat/explanations), <strong>ai_mains_eval</strong> (answer evaluation), <strong>ai_study_plan</strong> (AI plans), <strong>ai_article</strong> (drafting). <strong>pdf_print</strong> is a full PDF kill switch; <strong>banners</strong> gates trial/download banners; <strong>other</strong> gates extras.
             </div>
           </div>
         ) : tab === 'users' ? (
@@ -1452,9 +1452,8 @@ export function AdminCurriculumView({
                 placeholder="New user name…"
                 className="flex-1 min-w-[160px] px-3 py-2 text-xs rounded-lg border tc-border tc-surface tc-ink"
               />
-              <select value={newUserRole} onChange={e => setNewUserRole(e.target.value as 'learner' | 'contributor' | 'admin')} className="px-3 py-2 text-xs rounded-lg border tc-border tc-surface tc-ink">
+              <select value={newUserRole} onChange={e => setNewUserRole(e.target.value as 'learner' | 'contributor')} className="px-3 py-2 text-xs rounded-lg border tc-border tc-surface tc-ink">
                 <option value="learner">Learner</option>
-                <option value="admin">Admin</option>
                 <option value="contributor">Contributor</option>
               </select>
               <button type="submit" className="px-4 py-2 rounded-lg bg-[#0b2545] text-white text-xs font-bold inline-flex items-center gap-1">
@@ -1492,7 +1491,7 @@ export function AdminCurriculumView({
                       <td className="p-2.5 text-right space-x-1 whitespace-nowrap">
                         {u.is_primary ? null : (
                           <button type="button" onClick={() => toggleUserRole(u)} className="px-2 py-1 rounded border tc-border text-[10px] font-semibold hover:border-[#0b2545]">
-                            {u.role === 'admin' ? 'Contributor' : u.role === 'contributor' ? 'Learner' : 'Admin'}
+                            {u.role === 'contributor' ? 'Make Learner' : 'Make Contributor'}
                           </button>
                         )}
                         <button type="button" onClick={() => toggleSuspend(u)} className="px-2 py-1 rounded border border-amber-400 text-amber-700 dark:text-amber-300 text-[10px] font-semibold">

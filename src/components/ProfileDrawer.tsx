@@ -17,9 +17,11 @@ interface Props {
   profiles: Profile[];
   activeProfile: Profile;
   onSwitchProfile: (id: string) => void;
-  onCreateProfile: (name: string, role: 'learner' | 'admin') => void;
+  onCreateProfile: (name: string, role: 'learner' | 'contributor') => void;
   onToggleRole: () => void;
   previewRole: 'admin' | 'learner' | null;
+  canSwitchAll: boolean;
+  canCreateContributor: boolean;
   onLogout?: () => void;
   onOpenPricing?: () => void;
   prefs: ProfilePrefs;
@@ -42,6 +44,8 @@ export function ProfileDrawer({
   onCreateProfile,
   onToggleRole,
   previewRole,
+  canSwitchAll,
+  canCreateContributor,
   onLogout,
   onOpenPricing,
   prefs,
@@ -50,13 +54,16 @@ export function ProfileDrawer({
   testCount
 }: Props) {
   const [newName, setNewName] = useState('');
-  const [newRole, setNewRole] = useState<'learner' | 'admin'>('learner');
+  const [newRole, setNewRole] = useState<'learner' | 'contributor'>('learner');
   const [adding, setAdding] = useState(false);
 
   if (!open) return null;
 
   const isAdmin = activeProfile.role === 'admin' && previewRole !== 'learner';
   const isContributor = activeProfile.role === 'contributor' && previewRole !== 'learner';
+  const visibleProfiles = canSwitchAll
+    ? profiles
+    : profiles.filter(p => p.role === 'learner' || p.id === activeProfile.id);
   const nav = (r: ActiveRoute) => {
     onNavigate(r);
     onClose();
@@ -315,7 +322,7 @@ export function ProfileDrawer({
             </div>
 
             <div className="space-y-1">
-              {profiles.map(p => (
+              {visibleProfiles.map(p => (
                 <button
                   key={p.id}
                   type="button"
@@ -337,6 +344,11 @@ export function ProfileDrawer({
                 </button>
               ))}
             </div>
+            {!canSwitchAll && (
+              <p className="text-[10px] tc-muted leading-snug">
+                Non-admin accounts can switch to learner profiles only. Administrators can switch to any account.
+              </p>
+            )}
 
             {adding && (
               <form
@@ -358,11 +370,11 @@ export function ProfileDrawer({
                 <div className="flex gap-1.5">
                   <select
                     value={newRole}
-                    onChange={e => setNewRole(e.target.value as 'learner' | 'admin')}
+                    onChange={e => setNewRole(e.target.value as 'learner' | 'contributor')}
                     className="px-2 py-1.5 text-xs rounded-lg border tc-border tc-surface tc-ink"
                   >
                     <option value="learner">Learner</option>
-                    <option value="admin">Admin</option>
+                    {canCreateContributor && <option value="contributor">Contributor</option>}
                   </select>
                   <button type="submit" className="flex-1 px-2.5 py-1.5 text-xs font-bold rounded-lg bg-[#0b2545] text-white">
                     Create &amp; Switch

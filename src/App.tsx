@@ -27,6 +27,18 @@ import {
   BooksView, MapsAtlasView, SettingsView, SyllabusView
 } from './views/ToolsViews';
 
+function FeatureLocked({ title, text }: { title: string; text: string }) {
+  return (
+    <div className="tc-surface rounded-2xl p-8 text-center space-y-3 border tc-border shadow-sm my-6">
+      <div className="w-12 h-12 mx-auto rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center">
+        <Lock className="w-6 h-6" />
+      </div>
+      <h2 className="font-serif text-xl font-bold tc-ink">{title}</h2>
+      <p className="text-xs sm:text-sm tc-muted max-w-md mx-auto">{text}</p>
+    </div>
+  );
+}
+
 const VALID_ROUTES = new Set<string>([
   'home', 'tests', 'analytics', 'bookmarks', 'syllabus', 'books', 'maps', 'booklet', 'plan', 'ai', 'admin', 'settings'
 ]);
@@ -52,7 +64,22 @@ export function App() {
   const [bookletPreselect, setBookletPreselect] = useState<string | undefined>(undefined);
   const [leftOpen, setLeftOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 1024 : true));
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [previewRole, setPreviewRole] = useState<'admin' | 'learner' | null>(null);
+  const [previewRole, setPreviewRole] = useState<'admin' | 'learner' | null>(() => {
+    try { return localStorage.getItem('tc_preview_role') === 'learner' ? 'learner' : null; } catch { return null; }
+  });
+
+  // Persist the admin learner-preview across refreshes (Back to Admin clears it).
+  useEffect(() => {
+    try {
+      if (previewRole) localStorage.setItem('tc_preview_role', previewRole);
+      else localStorage.removeItem('tc_preview_role');
+    } catch {}
+  }, [previewRole]);
+
+  // Non-admin accounts must never inherit an admin preview from a previous tab/session.
+  useEffect(() => {
+    if (boot?.activeProfile && boot.activeProfile.role !== 'admin' && previewRole) setPreviewRole(null);
+  }, [boot?.activeProfile?.role, previewRole]);
   const [focusMode, setFocusMode] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQ, setSearchQ] = useState('');
@@ -366,7 +393,7 @@ export function App() {
     }
   };
 
-  const handleCreateProfile = async (name: string, role: 'learner' | 'admin') => {
+  const handleCreateProfile = async (name: string, role: 'learner' | 'contributor') => {
     const res = await api.createProfile({ name, role, exam_id: activeExamId });
     setBoot(b => b ? { ...b, profiles: [...b.profiles, res.profile], activeProfile: res.profile, state: res.state } : b);
   };
@@ -481,9 +508,12 @@ export function App() {
   const profile = boot.activeProfile;
   const effectiveIsAdmin = Boolean(boot.access?.isAdmin) && previewRole !== 'learner';
   const effectiveIsContributor = Boolean(boot.access?.isContributor) && previewRole !== 'learner';
+  const features = boot.features || ({} as Record<string, boolean>);
+  const featureOn = (key: string) => features[key] !== false;
+  const aiChatEnabled = featureOn('ai_chat');
   const firstSeenAt = profile?.first_seen_at || 0;
   const daysSinceFirstSeen = firstSeenAt ? Math.floor((Date.now() - firstSeenAt) / 864e5) : 0;
-  const showDownloadBanner = !downloadBannerDismissed && daysSinceFirstSeen >= 7;
+  const showDownloadBanner = featureOn('banners') && !downloadBannerDismissed && daysSinceFirstSeen >= 7;
   const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
   if (boot.auth && !boot.auth.authenticated) {
@@ -673,7 +703,7 @@ export function App() {
         <main className="flex-1 min-w-0 px-3 sm:px-6 lg:px-8 py-5 sm:py-6">
           <div className={`mx-auto ${route === 'booklet' ? 'max-w-[1180px]' : prefs.width === 'wide' ? 'max-w-[1160px]' : 'max-w-[920px]'}`}>
             {/* 7-Day Free Trial / Role Access Status Banner (Learners only) */}
-            {boot.access && !boot.access.isAdmin && !boot.access.paidExams?.length && (
+            {featureOn('banners') && boot.access && !boot.access.isAdmin && !boot.access.paidExams?.length && (
               <div className="tc-no-print mb-4 px-4 py-2.5 rounded-xl border border-amber-300/80 dark:border-amber-700 bg-amber-50/90 dark:bg-amber-950/35 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="text-amber-900 dark:text-amber-200 font-medium">
                   {trialActive ? (
@@ -773,7 +803,7 @@ export function App() {
               <TestsView profile={profile} onSubmitted={loadBootstrap} />
             )}
 
-            {route === 'analytics' && (
+            {route === 'analytics' && (featureOn('other') ? (
               <AnalyticsView
                 chapters={examData.chapters}
                 state={boot.state}
@@ -784,13 +814,18 @@ export function App() {
                   await loadBootstrap();
                 }}
               />
-            )}
+            ) : (
+              <FeatureLocked
+                title="Extras are disabled"
+                text="The administrator has turned off the analytics and study-extras tools for your account."
+              />
+            ))}
 
             {route === 'bookmarks' && (
               <BookmarksView chapters={examData.chapters} state={boot.state} onSelectChapter={handleSelectChapter} />
             )}
 
-            {route === 'booklet' && (
+            {route === 'booklet' && (featureOn('pdf_print') ? (
               boot.access && !boot.access.isAdmin && !boot.access.trialActive && !(boot.access.paidExams || []).includes(activeExamId) ? (
                 <div className="tc-surface rounded-2xl p-8 text-center space-y-4 border tc-border shadow-sm my-6">
                   <div className="w-12 h-12 mx-auto rounded-full bg-amber-100 dark:bg-amber-900/40 text-[#c96a08] flex items-center justify-center">
@@ -812,21 +847,36 @@ export function App() {
                   preselectedChapterId={bookletPreselect}
                 />
               )
-            )}
+            ) : (
+              <FeatureLocked
+                title="PDF printing is disabled"
+                text="The administrator has turned off PDF booklet printing for your account. Ask an administrator to re-enable PDF Booklet Print when needed."
+              />
+            ))}
 
             {route === 'syllabus' && (
               <SyllabusView items={examData.syllabus} ticks={boot.state.syllabusTicks} onToggle={handleToggleSyllabus} />
             )}
 
-            {route === 'books' && (
+            {route === 'books' && (featureOn('other') ? (
               <BooksView books={examData.books} ticks={boot.state.bookTicks} onToggle={handleToggleBook} />
-            )}
+            ) : (
+              <FeatureLocked
+                title="Books tracker is disabled"
+                text="The administrator has turned off the standard books tracker for your account."
+              />
+            ))}
 
-            {route === 'maps' && (
+            {route === 'maps' && (featureOn('other') ? (
               <MapsAtlasView maps={examData.maps} />
-            )}
+            ) : (
+              <FeatureLocked
+                title="Atlas & maps are disabled"
+                text="The administrator has turned off interactive maps for your account."
+              />
+            ))}
 
-            {route === 'plan' && (
+            {route === 'plan' && (featureOn('other') ? (
               <StudyPlanView
                 exam={activeExam}
                 exams={boot.exams}
@@ -837,7 +887,12 @@ export function App() {
                   setBoot(b => b ? { ...b, planMarkdown: val } : b);
                 }}
               />
-            )}
+            ) : (
+              <FeatureLocked
+                title="Study plan extras are disabled"
+                text="The administrator has turned off the AI/extra study plan tools for your account."
+              />
+            ))}
 
             {route === 'ai' && (
               <AISettingsView aiConfig={boot.aiConfig} onSave={handleSaveAIConfig} />
@@ -911,6 +966,8 @@ export function App() {
         onSwitchProfile={handleSwitchProfile}
         onCreateProfile={handleCreateProfile}
         onToggleRole={handleToggleRole}
+        canSwitchAll={profile.role === 'admin'}
+        canCreateContributor={effectiveIsAdmin}
         onLogout={() => { setPreviewRole(null); api.logout().then(loadBootstrap); }}
         onOpenPricing={() => setPricingOpen(true)}
         prefs={prefs}
@@ -938,6 +995,7 @@ export function App() {
         onClose={() => setChatOpen(false)}
         chapterTitle={route === 'chapter' ? chatCtx.title : ''}
         chapterContext={route === 'chapter' ? chatCtx.context : ''}
+        aiEnabled={aiChatEnabled}
       />
 
       {/* CUSTOM POMODORO TIMER + SKIPPABLE BREAK REMINDERS */}

@@ -197,13 +197,29 @@ This is a **personalized offline template** built from your answers. Add an AI A
 }
 
 const FEATURE_FLAG_DEFS = [
-  { key: 'ai', label: 'AI Assistant & Evaluators', description: 'AI chat, Mains evaluation, study-plan generation and AI chapter drafts.' },
+  { key: 'ai_chat', label: 'AI Assistant Chat', description: 'AI mentor chat, chapter explanations and inline Q&A.' },
+  { key: 'ai_mains_eval', label: 'AI Mains Evaluator', description: 'Evaluate written Mains answers and return model feedback.' },
+  { key: 'ai_study_plan', label: 'AI Study Plan', description: 'Generate or adapt personalized study plans and targets.' },
+  { key: 'ai_article', label: 'AI Article/Chapter Drafting', description: 'Draft or expand articles, notes and chapter content.' },
   { key: 'pdf_print', label: 'PDF Booklet Print', description: 'A4 booklet preview and Save PDF export for chapters and subjects.' },
   { key: 'banners', label: 'Trial & Download Banners', description: 'Header trial countdown and the 7-day app-download banner.' },
   { key: 'other', label: 'Analytics & Extras', description: 'Analytics, Books, Maps, Study Plan and related extra tools.' }
 ];
 
 function ensureFeatureFlags() {
+  // Migrate the legacy single "ai" flag into the four granular AI sub-flags.
+  const legacy = db.prepare("SELECT value_json FROM feature_flags WHERE key = 'ai'").get();
+  if (legacy) {
+    const aiKeys = ['ai_chat', 'ai_mains_eval', 'ai_study_plan', 'ai_article'];
+    const ins = db.prepare('INSERT OR IGNORE INTO feature_flags (key, value_json, updated_at) VALUES (?, ?, ?)');
+    const legacyOff = parseJson(legacy.value_json, true) === false;
+    for (const k of aiKeys) {
+      if (!db.prepare('SELECT 1 FROM feature_flags WHERE key = ?').get(k)) {
+        ins.run(k, legacyOff ? 'false' : 'true', Date.now());
+      }
+    }
+    db.prepare("DELETE FROM feature_flags WHERE key = 'ai'").run();
+  }
   const ins = db.prepare('INSERT OR IGNORE INTO feature_flags (key, value_json, updated_at) VALUES (?, ?, ?)');
   for (const f of FEATURE_FLAG_DEFS) ins.run(f.key, 'true', Date.now());
 }
@@ -857,9 +873,12 @@ function handleApi(req, res, urlObj) {
     if (p === '/api/profiles' && method === 'POST') {
       const b = await readBody(req);
       const name = String(b.name || '').trim();
-      const requestedRole = b.role === 'admin' ? 'admin' : b.role === 'contributor' ? 'contributor' : 'learner';
-      if (requestedRole !== 'learner' && !isAdminActor()) {
-        return send(res, 403, { error: 'Only an administrator may create admin or contributor profiles.' });
+      if (b.role === 'admin') {
+        return send(res, 400, { error: 'Only the primary administrator can have the admin role.' });
+      }
+      const requestedRole = b.role === 'contributor' ? 'contributor' : 'learner';
+      if (requestedRole === 'contributor' && !isAdminActor()) {
+        return send(res, 403, { error: 'Only an administrator may create contributor profiles.' });
       }
       if (name.length < 2 || name.length > 32) return send(res, 400, { error: 'Profile name must be 2–32 characters.' });
       const id = `${requestedRole}-${Date.now().toString(36)}`;
@@ -878,8 +897,18 @@ function handleApi(req, res, urlObj) {
 
     if (p === '/api/profiles/switch' && method === 'POST') {
       const { profileId } = await readBody(req);
+      const currentId = sess?.pid;
+      if (!currentId) return send(res, 401, { error: 'Not authenticated.' });
+      const current = db.prepare('SELECT id, role, email FROM profiles WHERE id = ?').get(currentId);
+      if (!current) return send(res, 401, { error: 'Session profile not found.' });
       const prof = db.prepare('SELECT * FROM profiles WHERE id = ?').get(profileId);
       if (!prof) return send(res, 404, { error: 'Profile not found.' });
+      const isAdmin = current.role === 'admin' || String(current.email || '').toLowerCase() === PRIMARY_ADMIN_EMAIL;
+      // Learners/contributors may only switch to learner profiles (or their own).
+      // Admins may switch to any profile so they can review every account's progress.
+      if (!isAdmin && prof.role !== 'learner' && prof.id !== current.id) {
+        return send(res, 403, { error: 'Only an administrator can switch to an admin or contributor account.' });
+      }
       setSetting('active_profile_id', profileId);
       const token = signSession(prof.id, prof.role);
       return send(res, 200, { activeProfile: formatProfile(prof), state: getProfileState(profileId, prof.exam_id) }, { 'Set-Cookie': sessionCookieHeader(token) });
@@ -902,8 +931,7 @@ function handleApi(req, res, urlObj) {
         return send(res, 400, { error: 'The primary administrator cannot be demoted.' });
       }
       if (b.role === 'admin' && id !== primaryAny?.id) {
-        const otherAdmin = db.prepare("SELECT id FROM profiles WHERE role = 'admin' AND id != ? LIMIT 1").get(id);
-        if (otherAdmin) return send(res, 400, { error: 'Only one admin is allowed. Demote the existing administrator first.' });
+        return send(res, 400, { error: 'Only the primary administrator can have the admin role.' });
       }
       const nextName = b.name !== undefined ? String(b.name).trim() : prof.name;
       const nextRole = b.role !== undefined ? b.role : prof.role;
@@ -1425,7 +1453,7 @@ function handleApi(req, res, urlObj) {
 
     // General AI Proxy (used by src/services/aiService.ts)
     if (p === '/api/ai/proxy' && method === 'POST') {
-      if (!featureGate('ai')) return send(res, 403, { error: 'AI features are disabled by the administrator.' });
+      if (!featureGate('ai_chat')) return send(res, 403, { error: 'AI features are disabled by the administrator.' });
       const { messages = [], temperature = 0.35, model = '' } = await readBody(req);
       const useReasoning = /r1|reason/i.test(String(model));
       const resAi = await callConfiguredAI(messages, { useReasoning, temperature: Number(temperature) || 0.35 });
@@ -1448,7 +1476,7 @@ function handleApi(req, res, urlObj) {
 
     // Context-aware AI Chatbot (supports structured concept map generation + India/world SVG schematics)
     if (p === '/api/ai/chat' && method === 'POST') {
-      if (!featureGate('ai')) return send(res, 403, { error: 'AI features are disabled by the administrator.' });
+      if (!featureGate('ai_chat')) return send(res, 403, { error: 'AI features are disabled by the administrator.' });
       const budget = checkAIBudget();
       if (!budget.allowed) return send(res, 429, { error: budget.reason });
       const { message = '', chapterContext = '', chapterTitle = '', history = [], model = '' } = await readBody(req);
@@ -1471,7 +1499,7 @@ When asked for a **concept map / flowchart / diagram**, include a \`\`\`tc-flow 
 
     // Mains Thinking Evaluator (returns scores, Markdown table, concept map & upgrades)
     if (p === '/api/ai/evaluate-mains' && method === 'POST') {
-      if (!featureGate('ai')) return send(res, 403, { error: 'AI features are disabled by the administrator.' });
+      if (!featureGate('ai_mains_eval')) return send(res, 403, { error: 'AI features are disabled by the administrator.' });
       const budget = checkAIBudget();
       if (!budget.allowed) return send(res, 429, { error: budget.reason });
       const { question = '', outline = '', examTitle = 'UPSC CSE' } = await readBody(req);
@@ -1503,7 +1531,7 @@ Format your response in crisp Markdown containing ALL of the following sections:
 
     // Admin AI Article Generator
     if (p === '/api/ai/generate-article' && method === 'POST') {
-      if (!featureGate('ai')) return send(res, 403, { error: 'AI features are disabled by the administrator.' });
+      if (!featureGate('ai_article')) return send(res, 403, { error: 'AI features are disabled by the administrator.' });
       const { title = '', examTitle = 'UPSC CSE', unit = '' } = await readBody(req);
       const msgs = [
         { role: 'system', content: 'Draft a crisp, top-0.1%-ranker textbook Markdown chapter with: In short (1 line), 3 structured subheadings, a Markdown comparison table, Prelims traps, and 1 Mains question.' },
@@ -1552,7 +1580,7 @@ Format your response in crisp Markdown containing ALL of the following sections:
 
     // ---- AI STUDY PLAN GENERATOR (interactive Q&A → Topper-style plan + standard books) ----
     if (p === '/api/ai/study-plan' && method === 'POST') {
-      if (!featureGate('ai')) return send(res, 403, { error: 'AI features are disabled by the administrator.' });
+      if (!featureGate('ai_study_plan')) return send(res, 403, { error: 'AI features are disabled by the administrator.' });
       const budget = checkAIBudget();
       if (!budget.allowed) return send(res, 429, { error: budget.reason });
       const { profileId, examId, targetDate, dailyHours, bookPreference, weakSubjects, strongSubjects, examPhase } = await readBody(req);
