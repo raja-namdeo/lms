@@ -1440,7 +1440,7 @@ export function AdminCurriculumView({
               )}
             </div>
             <div className="p-4 rounded-xl border tc-border tc-surface-alt text-[10px] tc-muted">
-              Flags are stored in the `feature_flags` table. AI sub-flags are individual: <strong>ai_chat</strong> (chat/explanations), <strong>ai_mains_eval</strong> (answer evaluation), <strong>ai_study_plan</strong> (AI plans), <strong>ai_article</strong> (drafting). <strong>pdf_print</strong> is a full PDF kill switch; <strong>banners</strong> gates trial/download banners; <strong>other</strong> gates extras.
+              Flags are stored in the `feature_flags` table. AI sub-flags are individual: <strong>ai_chat</strong> (chat/explanations), <strong>ai_mains_eval</strong> (answer evaluation), <strong>ai_study_plan</strong> (AI plans), <strong>ai_article</strong> (drafting). <strong>pdf_print</strong> gates booklet PDF; <strong>pdf_markdown</strong> gates .md export. <strong>banners</strong> gates trial/download banners. <strong>other</strong> is the extras master; <strong>analytics</strong>, <strong>books</strong>, <strong>maps</strong>, and <strong>study_plan</strong> add finer control.
             </div>
           </div>
         ) : tab === 'users' ? (
